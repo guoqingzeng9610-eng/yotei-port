@@ -428,11 +428,16 @@ static bool LabelsEnabled() {
 	return enabled;
 }
 
+std::string& GpuTimer::Detail() {
+	thread_local std::string detail;
+	return detail;
+}
+
 void GpuTimer::NoteGroup() {
 	if (s_between == 0) {
 		BeginGroup(0, 0); // Ends the group before the copies.
 	} else {
-		m_blocks[m_next].spans.back().detail += std::exchange(s_detail, {});
+		m_blocks[m_next].spans.back().detail += std::exchange(Detail(), {});
 	}
 }
 
@@ -440,7 +445,7 @@ void GpuTimer::NoteGroup() {
 void GpuTimer::BeginGroup(uint64_t shader, uint64_t number) {
 	auto& spans = m_blocks[m_next].spans;
 	if (spans.size() >= m_spans) {
-		s_detail.clear();
+		Detail().clear();
 		return;
 	}
 	const auto span = static_cast<uint32_t>(spans.size());
@@ -449,7 +454,7 @@ void GpuTimer::BeginGroup(uint64_t shader, uint64_t number) {
 	group.between    = std::exchange(s_between, 0u);
 	group.cause      = std::exchange(s_cause, PerfDiag::ComputeBarrier::Count);
 	group.queue      = m_scheduler.GuestQueue();
-	group.detail     = std::exchange(s_detail, {});
+	group.detail     = std::exchange(Detail(), {});
 	s_parted         = false;
 	if (shader != 0) {
 		group.uses.push_back({shader, 1, number});

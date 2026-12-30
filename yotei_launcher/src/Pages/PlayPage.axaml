@@ -19,20 +19,20 @@
         <Style Selector="Button.link"><Setter Property="FontSize" Value="17"/><Setter Property="HorizontalAlignment" Value="Left"/></Style>
       </Grid.Styles>
       <Path Data="M3 3H21V16H3Z M12 16V21 M7 21H17"/>
-      <TextBlock Grid.Column="1" Classes="caption" Text="Picture"/>
+      <TextBlock Grid.Column="1" Classes="caption" Text="画面"/>
       <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10">
         <Button Classes="link" Content="{Binding OutputSize}" Click="OnOutput"/>
         <Button x:Name="Scaler" Classes="link" Click="OnScaler"/>
         <TextBlock x:Name="SourceSize" VerticalAlignment="Center"/>
       </StackPanel>
       <Path Grid.Row="1" Data="M2 7L12 2L22 7L12 12Z M2 12L12 17L22 12 M2 17L12 22L22 17"/>
-      <TextBlock Grid.Row="1" Grid.Column="1" Classes="caption" Text="Frame generation"/>
+      <TextBlock Grid.Row="1" Grid.Column="1" Classes="caption" Text="帧生成"/>
       <Button Grid.Row="1" Grid.Column="2" x:Name="Generation" Classes="link" Click="OnFrames"/>
       <Path Grid.Row="2" Data="M4 20L10 3L20 20Z M1 15L8 9L16 12L23 7 M16 12L23 12 M16 12L23 17"/>
-      <TextBlock Grid.Row="2" Grid.Column="1" Classes="caption" Text="Ray tracing"/>
+      <TextBlock Grid.Row="2" Grid.Column="1" Classes="caption" Text="光线追踪"/>
       <Button Grid.Row="2" Grid.Column="2" x:Name="Tracing" Classes="link" Click="OnTracing"/>
       <Path Grid.Row="3" Data="M6 5H18Q20 5 21 9L23 17Q23 22 19 19L16 16H8L5 19Q1 22 1 17L3 9Q4 5 6 5Z M6 10H10M8 8V12 M16 11H16.4M18 9H18.4"/>
-      <TextBlock Grid.Row="3" Grid.Column="1" Classes="caption" Text="Controls"/>
+      <TextBlock Grid.Row="3" Grid.Column="1" Classes="caption" Text="控制器"/>
       <Button Grid.Row="3" Grid.Column="2" x:Name="InputDevice" Classes="link" Click="OnInput"/>
     </Grid>
 
@@ -44,12 +44,12 @@
           </Border>
           <Panel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0">
             <Border x:Name="ExeOk" Background="{DynamicResource GoodBg}" CornerRadius="6" Padding="11,5">
-              <TextBlock Text="Found" FontWeight="Bold" FontSize="13.5" Foreground="{DynamicResource Good}"/>
+              <TextBlock Text="已找到" FontWeight="Bold" FontSize="13.5" Foreground="{DynamicResource Good}"/>
             </Border>
-            <Button x:Name="ExeFind" Content="Get it" Click="OnGetExe"/>
+            <Button x:Name="ExeFind" Content="去下载" Click="OnGetExe"/>
           </Panel>
           <StackPanel Spacing="2" VerticalAlignment="Center">
-            <TextBlock Text="Emulator" FontWeight="Bold"/>
+            <TextBlock Text="模拟器" FontWeight="Bold"/>
             <TextBlock x:Name="ExeText" Classes="help" TextWrapping="Wrap"/>
           </StackPanel>
         </DockPanel>
@@ -60,15 +60,15 @@
           </Border>
           <Panel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0">
             <Border x:Name="GameOk" Background="{DynamicResource GoodBg}" CornerRadius="6" Padding="11,5">
-              <TextBlock Text="Found" FontWeight="Bold" FontSize="13.5" Foreground="{DynamicResource Good}"/>
+              <TextBlock Text="已找到" FontWeight="Bold" FontSize="13.5" Foreground="{DynamicResource Good}"/>
             </Border>
             <StackPanel x:Name="GameFind" Spacing="8">
-              <Button x:Name="GameOpen" Content="Open folder" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnGameFolder"/>
-              <Button Content="It is elsewhere" Click="OnFindGame"/>
+              <Button x:Name="GameOpen" Content="打开文件夹" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnGameFolder"/>
+              <Button Content="选择其他位置" Click="OnFindGame"/>
             </StackPanel>
           </Panel>
           <StackPanel Spacing="2" VerticalAlignment="Center">
-            <TextBlock Text="Game" FontWeight="Bold"/>
+            <TextBlock Text="游戏本体" FontWeight="Bold"/>
             <TextBlock x:Name="GameText" Classes="help" TextWrapping="Wrap"/>
           </StackPanel>
         </DockPanel>
@@ -103,10 +103,10 @@
         </Border>
         <TextBlock x:Name="ProblemHelp" FontSize="14" Foreground="{DynamicResource Soft}" TextWrapping="Wrap"/>
         <WrapPanel Margin="0,2,0,0" ItemSpacing="10" LineSpacing="10">
-          <Button x:Name="ToKeys" Classes="ink" Content="Open Controls" Click="OnKeys"/>
-          <Button x:Name="Retry" Classes="ink" Content="Turn on logs and try again" Click="OnRetry"/>
-          <Button Content="Copy message" Click="OnCopy"/>
-          <Button Content="Open folder" Click="OnFolder"/>
+          <Button x:Name="ToKeys" Classes="ink" Content="打开控制设置" Click="OnKeys"/>
+          <Button x:Name="Retry" Classes="ink" Content="开启日志并重试" Click="OnRetry"/>
+          <Button Content="复制错误信息" Click="OnCopy"/>
+          <Button Content="打开目录" Click="OnFolder"/>
         </WrapPanel>
       </StackPanel>
     </Border>

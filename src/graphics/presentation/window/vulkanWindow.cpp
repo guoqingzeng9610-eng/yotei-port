@@ -21,6 +21,7 @@
 #include "graphics/host_gpu/vulkanCommon.h"
 #include "graphics/presentation/openxrHeadset.h"
 #include "graphics/presentation/presenter.h"
+#include "graphics/presentation/streamlineDlss.h"
 #include "graphics/presentation/systemOverlay.h"
 #include "graphics/presentation/videoOut.h"
 #include "graphics/presentation/window.h"
@@ -44,6 +45,16 @@
 #include <thread>
 #include <vector>
 #include <vulkan/vk_platform.h>
+
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#ifdef MemoryBarrier
+#undef MemoryBarrier
+#endif
+#endif
 
 // IWYU pragma: no_include <intrin.h>
 
@@ -549,7 +560,10 @@ static vk::Device VulkanCreateDevice(GraphicContext&          graphics,
 	DeviceLostDebug::AddExtensions(physical_device, available_extensions, device_extensions);
 #endif
 	const auto extensions_before_dlss = static_cast<uint32_t>(device_extensions.size());
-	Dlss::AppendExtensions(device_extensions, available_extensions, true);
+	if (!StreamlineDlss::Requested()) {
+		Dlss::AppendExtensions(device_extensions, available_extensions, true);
+	}
+	StreamlineDlss::AppendDeviceExtensions(device_extensions, available_extensions);
 	physical_device.getFeatures2(&supported2);
 	const bool barycentric_supported = barycentric.fragmentShaderBarycentric == VK_TRUE;
 	const bool ray_query_enabled =
@@ -1122,17 +1136,25 @@ void WindowContext::CreateVulkan() {
 	if (get_instance_proc_addr == nullptr) {
 		EXIT("Could not load Vulkan: %s\n", SDL_GetError());
 	}
+	(void)StreamlineDlss::InitBeforeVulkan(get_instance_proc_addr);
 	VULKAN_HPP_DEFAULT_DISPATCHER.init(get_instance_proc_addr);
 
 	Vr::OpenXrInit();
-	Dlss::Load();
+	if (!StreamlineDlss::Requested()) {
+		Dlss::Load();
+	}
 	Fsr::Load();
-	FrameGeneration::Load();
+	if (!StreamlineDlss::FgRequested()) {
+		FrameGeneration::Load();
+	}
 
 	VulkanExtensions r;
 	VulkanGetExtensions(r);
 	Vr::OpenXrAppendExtensions(r.required_extensions, r.available_extensions, false);
-	Dlss::AppendExtensions(r.required_extensions, r.available_extensions, false);
+	if (!StreamlineDlss::Requested()) {
+		Dlss::AppendExtensions(r.required_extensions, r.available_extensions, false);
+	}
+	StreamlineDlss::AppendInstanceExtensions(r.required_extensions, r.available_extensions);
 	VulkanCheckInstanceVersion();
 
 	const vk::ApplicationInfo app_info {.pApplicationName   = "Kyty",
@@ -1316,15 +1338,20 @@ void WindowContext::CreateVulkan() {
 			                            &graphic_ctx.ready_transfer_queue);
 		}
 	}
-	Dlss::Init(graphic_ctx, VULKAN_HPP_DEFAULT_DISPATCHER.vkGetInstanceProcAddr,
-	           VULKAN_HPP_DEFAULT_DISPATCHER.vkGetDeviceProcAddr);
+	if (!StreamlineDlss::Requested()) {
+		Dlss::Init(graphic_ctx, VULKAN_HPP_DEFAULT_DISPATCHER.vkGetInstanceProcAddr,
+		           VULKAN_HPP_DEFAULT_DISPATCHER.vkGetDeviceProcAddr);
+	}
 	Fsr::Init(graphic_ctx, VULKAN_HPP_DEFAULT_DISPATCHER.vkGetDeviceProcAddr);
-	FrameGeneration::Init(graphic_ctx.physical_device, graphic_ctx.device,
-	                      VULKAN_HPP_DEFAULT_DISPATCHER.vkGetDeviceProcAddr);
+	if (!StreamlineDlss::FgRequested()) {
+		FrameGeneration::Init(graphic_ctx.physical_device, graphic_ctx.device,
+		                      VULKAN_HPP_DEFAULT_DISPATCHER.vkGetDeviceProcAddr);
+	}
 
 	if (!graphic_ctx.CreateAllocator()) {
 		EXIT("Could not create Vulkan memory allocator");
 	}
+	(void)StreamlineDlss::OnDeviceCreated(graphic_ctx);
 	graphic_ctx.PrepareTextures(TextureLevelsPath(), ImageOps::UsualLargeTextures(graphic_ctx));
 
 	const auto shader_store = ShaderStorePath();
@@ -1387,21 +1414,55 @@ void WindowContext::RecreateSurface() {
 		surface = nullptr;
 	}
 	vk::SurfaceKHR::CType native_surface = VK_NULL_HANDLE;
-	if (!SDL_Vulkan_CreateSurface(window, static_cast<vk::Instance::CType>(graphic_ctx.instance),
-	                              nullptr, &native_surface)) {
-		EXIT("Could not create the Vulkan surface: %s\n", SDL_GetError());
+#if defined(_WIN32)
+	if (StreamlineDlss::Requested()) {
+		// Route Win32 surface creation through VULKAN_HPP_DEFAULT_DISPATCHER (sl.interposer.dll)
+		// so Streamline records the HWND <-> VkSurfaceKHR mapping before vkCreateSwapchainKHR.
+		auto* hwnd = static_cast<HWND>(SDL_GetPointerProperty(
+		    SDL_GetWindowProperties(window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
+		if (hwnd != nullptr) {
+			struct Win32SurfaceCI {
+				VkStructureType sType;
+				const void*     pNext;
+				VkFlags         flags;
+				HINSTANCE       hinstance;
+				HWND            hwnd;
+			};
+			using PfnCreateWin32Surf = VkResult(VKAPI_PTR*)(VkInstance, const Win32SurfaceCI*,
+			                                                const VkAllocationCallbacks*,
+			                                                VkSurfaceKHR*);
+			auto fn = reinterpret_cast<PfnCreateWin32Surf>(
+			    VULKAN_HPP_DEFAULT_DISPATCHER.vkGetInstanceProcAddr(
+			        static_cast<VkInstance>(graphic_ctx.instance), "vkCreateWin32SurfaceKHR"));
+			if (fn != nullptr) {
+				Win32SurfaceCI surf_ci {VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR, nullptr, 0,
+				                        GetModuleHandleW(nullptr), hwnd};
+				(void)fn(static_cast<VkInstance>(graphic_ctx.instance), &surf_ci, nullptr,
+				         &native_surface);
+			}
+		}
+	}
+#endif
+	if (native_surface == VK_NULL_HANDLE) {
+		if (!SDL_Vulkan_CreateSurface(window, static_cast<vk::Instance::CType>(graphic_ctx.instance),
+		                              nullptr, &native_surface)) {
+			EXIT("Could not create the Vulkan surface: %s\n", SDL_GetError());
+		}
 	}
 	surface = native_surface;
 }
 
 WindowContext::~WindowContext() {
+	StreamlineDlss::ShutdownBeforeSwapchain();
 	Vr::OpenXrShutdown();
 	ShutdownSystemOverlayInput();
 	presenter.reset();
 	LibKernel::Memory::InstallGpuResources(nullptr);
 	render_context.reset();
 	CommandRecorder::Shutdown();
-	Dlss::Shutdown();
+	if (!StreamlineDlss::Requested()) {
+		Dlss::Shutdown();
+	}
 	Fsr::Shutdown();
 	if (auto* generator = GetFrameGenerator(); generator != nullptr) {
 		generator->Release();
@@ -1411,6 +1472,7 @@ WindowContext::~WindowContext() {
 	if (graphic_ctx.device != nullptr) {
 		RequireVulkanSuccess(graphic_ctx.device.waitIdle(), "wait for Vulkan device shutdown");
 		graphic_ctx.DestroyAllocator();
+		StreamlineDlss::ShutdownAfterDevice();
 		DeviceLostDebug::Shutdown();
 		graphic_ctx.device.destroy(nullptr);
 		graphic_ctx.device               = nullptr;

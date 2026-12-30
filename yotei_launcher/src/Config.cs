@@ -86,6 +86,10 @@ public static class Config
         if (flat["shaderThreads"]?.ToString() == "0") flat["shaderThreads"] = Math.Max(1.0, Environment.ProcessorCount - 1);
         flat["logs"] = Logs(from);
         flat["extra"] = Extra(from);
+        var envNode = Get(from, "environment") as JsonObject;
+        flat["dlssFrameGen"] = Word(envNode?["KYTY_DLSS_FG"]) == "1";
+        if (int.TryParse(Word(envNode?["KYTY_DLSS_FG_MULT"]), out var mult) && mult is >= 2 and <= 4) flat["dlssFrameGenMult"] = (double)mult;
+        flat["fixMotionVectors"] = Word(envNode?["KYTY_IMAGE_FILLS"]) == "3";
 
         if (Get(from, "controller.keymap") is not JsonObject map) return Settings.Parse(flat);
         // Without any key the emulator uses its own layout, with one it uses only what is there.
@@ -137,6 +141,23 @@ public static class Config
         if (Get(to, "log.output") == null || Logs(to) != s.Logs) { Put("log.output", s.Logs ? "File" : "Silent"); Put("log.performance", s.Logs); }
         Missing("log.file", "_kyty.txt");
         if (Get(to, "arguments") is not JsonArray || Extra(to) != s.Extra) Put("arguments", new JsonArray(Logic.SplitArgs(s.Extra).Select(a => (JsonNode?)a).ToArray()));
+
+        var env = (Get(to, "environment") as JsonObject) ?? new JsonObject();
+        if (s.DlssFrameGen)
+        {
+            env["KYTY_DLSS_FG"] = "1";
+            env["KYTY_DLSS_FG_MULT"] = s.DlssFrameGenMult.ToString(CultureInfo.InvariantCulture);
+            Put("upscaling.frameGeneration.enabled", false);
+        }
+        else
+        {
+            env.Remove("KYTY_DLSS_FG");
+            env.Remove("KYTY_DLSS_FG_MULT");
+        }
+        if (s.FixMotionVectors) env["KYTY_IMAGE_FILLS"] = "3";
+        else env.Remove("KYTY_IMAGE_FILLS");
+        if (env.Count > 0) to["environment"] = env;
+        else to.Remove("environment");
     }
     static bool Mine(string id) => id is "Keyboard" or "Pad" or "MouseSensitivity" or "MouseLook" || Logic.Controls.Any(c => id == c.Id || id == "Pad:" + c.Id);
 }

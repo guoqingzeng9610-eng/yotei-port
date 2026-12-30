@@ -1,5 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="using:Yotei"
-        x:Class="Yotei.MainWindow" x:DataType="ui:Model" Title="Yōtei Launcher"
+        x:Class="Yotei.MainWindow" x:DataType="ui:Model" Title="羊蹄山之魂 启动器 (DLSS-G 汉化版)"
         Width="1280" Height="800" MinWidth="1040" MinHeight="680" WindowStartupLocation="CenterScreen"
         ExtendClientAreaToDecorationsHint="True" ExtendClientAreaChromeHints="NoChrome" ExtendClientAreaTitleBarHeightHint="-1">
   <!-- Maximized, Windows lets a window reach a little over the screen. -->
@@ -50,9 +50,9 @@
                 <TextBlock x:Name="PadText" FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center"/>
               </StackPanel>
             </Button>
-            <Button Classes="win" AutomationProperties.Name="Minimize" Click="OnMinimize"><Path Width="12" Height="12" Stroke="{DynamicResource Text}" StrokeThickness="1.2" Data="M2 6h8"/></Button>
-            <Button Classes="win" AutomationProperties.Name="Maximize" Click="OnMaximize"><Path Width="12" Height="12" Stroke="{DynamicResource Text}" StrokeThickness="1.2" Data="M2.5 2.5h7v7h-7z"/></Button>
-            <Button Classes="win close" AutomationProperties.Name="Close" Click="OnClose"><Path Width="12" Height="12" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.2" Data="M2.5 2.5l7 7m0-7l-7 7"/></Button>
+            <Button Classes="win" AutomationProperties.Name="最小化" Click="OnMinimize"><Path Width="12" Height="12" Stroke="{DynamicResource Text}" StrokeThickness="1.2" Data="M2 6h8"/></Button>
+            <Button Classes="win" AutomationProperties.Name="最大化" Click="OnMaximize"><Path Width="12" Height="12" Stroke="{DynamicResource Text}" StrokeThickness="1.2" Data="M2.5 2.5h7v7h-7z"/></Button>
+            <Button Classes="win close" AutomationProperties.Name="关闭" Click="OnClose"><Path Width="12" Height="12" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.2" Data="M2.5 2.5l7 7m0-7l-7 7"/></Button>
           </StackPanel>
         </ThemeVariantScope>
       </DockPanel>
@@ -63,9 +63,9 @@
       <Border x:Name="Shortcuts" Background="{DynamicResource Surface}" CornerRadius="10" Padding="20,12" IsVisible="False"
               BoxShadow="0 6 16 0 #48000000" IsHitTestVisible="False">
         <StackPanel Orientation="Horizontal" Spacing="20" TextElement.Foreground="{DynamicResource Text}">
-          <TextBlock FontWeight="Bold" Foreground="{StaticResource Ginkgo}" Text="D-pad"/>
-          <TextBlock Text="Left / right    Change tab"/>
-          <TextBlock Text="Up / down    Scroll"/>
+          <TextBlock FontWeight="Bold" Foreground="{StaticResource Ginkgo}" Text="十字键"/>
+          <TextBlock Text="左 / 右    切换页面"/>
+          <TextBlock Text="上 / 下    滚动页面"/>
           <TextBlock x:Name="HomeKey"/>
           <TextBlock x:Name="LaunchKey" FontWeight="Bold" Foreground="{StaticResource Ginkgo}"/>
         </StackPanel>

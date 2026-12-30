@@ -42,46 +42,46 @@ public static class Logic
     public static bool Knows(string version) => Known.ContainsKey(version);
 
     public static readonly Output[] Outputs = [new("1280x720", 1280, 720, "720p"), new("1920x1080", 1920, 1080, "1080p"), new("2560x1440", 2560, 1440, "1440p"), new("3840x2160", 3840, 2160, "4K")];
-    public static readonly Scale[] Scales = [new("native", "Native", 1), new("quality", "Quality", 0.7), new("balanced", "Balanced", 0.6), new("performance", "Performance", 0.5)];
-    public static readonly Detail[] Details = [new("full", "Full"), new("reduced", "Reduced", 0.7f, 3), new("low", "Low", 0.2f, 2, true)];
+    public static readonly Scale[] Scales = [new("native", "原生", 1), new("quality", "质量", 0.7), new("balanced", "平衡", 0.6), new("performance", "性能", 0.5)];
+    public static readonly Detail[] Details = [new("full", "完整"), new("reduced", "适中", 0.7f, 3), new("low", "低画质", 0.2f, 2, true)];
     // Played for hours by the owner; every other pair is offered as untested.
     static readonly string[] Tested = ["2560x1440/quality", "2560x1440/native"];
 
     public static readonly GameControl[] Controls =
     [
-        new("Square", "Square", "Quick attack", "Mouse:Left", "K", "West"),
-        new("Triangle", "Triangle", "Heavy attack", "Mouse:Right", "I", "North"),
-        new("L1", "L1", "Block, standoff", "Q", "Q", "LeftShoulder"),
-        new("Circle", "Circle", "Dodge", "Left Ctrl", "L", "East"),
-        new("R1", "R1", "Quickfire", "R", "E", "RightShoulder"),
-        new("L2", "L2", "Aim (hold)", "Left Alt", "Z", "LeftTrigger"),
-        new("R2", "R2", "Shoot, interact", "E", "C", "RightTrigger"),
-        new("Down", "D-pad down", "Heal", "F", "Down", "DpadDown"),
-        new("LeftStickUp", "Left stick up", "Walk forward", "W", "W", null),
-        new("LeftStickDown", "Left stick down", "Walk back", "S", "S", null),
-        new("LeftStickLeft", "Left stick left", "Walk left", "A", "A", null),
-        new("LeftStickRight", "Left stick right", "Walk right", "D", "D", null),
-        new("Cross", "Cross", "Jump, confirm", "Space", "J", "South"),
-        new("L3", "L3", "Sprint", "Left Shift", "Left Shift", "LeftStick"),
-        new("R3", "R3", "Crouch, listen (hold)", "C", "Left Ctrl", "RightStick"),
-        new("RightStickUp", "Right stick up", "Look up", "Up", "T", null),
-        new("RightStickDown", "Right stick down", "Look down", "Down", "G", null),
-        new("RightStickLeft", "Right stick left", "Look left", "Left", "F", null),
-        new("RightStickRight", "Right stick right", "Look right", "Right", "H", null),
-        new("TouchPadSwipeUp", "Swipe up", "Guiding wind", "G", "", null),
-        new("TouchPadSwipeDown", "Swipe down", "Touchpad gesture", "V", "", null),
-        new("TouchPadSwipeLeft", "Swipe left", "Touchpad gesture", "B", "", null),
-        new("TouchPadSwipeRight", "Swipe right", "Touchpad gesture", "N", "", null),
-        new("TouchPad", "Touchpad press", "Touchpad press", "M", "Backspace", "Touchpad"),
-        new("Options", "Options", "Menu", "Tab", "Return", "Start"),
-        new("Up", "D-pad up", "D-pad up", "1", "Up", "DpadUp"),
-        new("Left", "D-pad left", "D-pad left", "2", "Left", "DpadLeft"),
-        new("Right", "D-pad right", "D-pad right", "3", "Right", "DpadRight"),
-        new("TouchPadMode", "Draw on touchpad", "Draw with the mouse", "F6", "F6", ""),
-        new("GyroToggle", "Tilt", "Tilt with the stick", "", "", "Back"),
-        new("SpeakerVolume", "Speaker volume", "Change pad speaker volume", "", "1", ""),
-        new("VibrationIntensity", "Vibration", "Change vibration strength", "", "2", ""),
-        new("TriggerEffectIntensity", "Trigger strength", "Change trigger strength", "", "3", ""),
+        new("Square", "方块 □", "轻攻击", "Mouse:Left", "K", "West"),
+        new("Triangle", "三角 △", "重攻击", "Mouse:Right", "I", "North"),
+        new("L1", "L1", "格挡 / 对峙", "Q", "Q", "LeftShoulder"),
+        new("Circle", "圆圈 ○", "闪避", "Left Ctrl", "L", "East"),
+        new("R1", "R1", "战鬼兵器", "R", "E", "RightShoulder"),
+        new("L2", "L2", "瞄准（按住）", "Left Alt", "Z", "LeftTrigger"),
+        new("R2", "R2", "射击 / 互动", "E", "C", "RightTrigger"),
+        new("Down", "十字键下", "回血", "F", "Down", "DpadDown"),
+        new("LeftStickUp", "左摇杆上", "前进", "W", "W", null),
+        new("LeftStickDown", "左摇杆下", "后退", "S", "S", null),
+        new("LeftStickLeft", "左摇杆左", "向左移动", "A", "A", null),
+        new("LeftStickRight", "左摇杆右", "向右移动", "D", "D", null),
+        new("Cross", "叉键 ×", "跳跃 / 确认", "Space", "J", "South"),
+        new("L3", "L3", "冲刺", "Left Shift", "Left Shift", "LeftStick"),
+        new("R3", "R3", "蹲伏 / 聆听（按住）", "C", "Left Ctrl", "RightStick"),
+        new("RightStickUp", "右摇杆上", "视角上移", "Up", "T", null),
+        new("RightStickDown", "右摇杆下", "视角下移", "Down", "G", null),
+        new("RightStickLeft", "右摇杆左", "视角左移", "Left", "F", null),
+        new("RightStickRight", "右摇杆右", "视角右移", "Right", "H", null),
+        new("TouchPadSwipeUp", "触摸板上滑", "引路之风", "G", "", null),
+        new("TouchPadSwipeDown", "触摸板下滑", "触摸板手势", "V", "", null),
+        new("TouchPadSwipeLeft", "触摸板左滑", "触摸板手势", "B", "", null),
+        new("TouchPadSwipeRight", "触摸板右滑", "触摸板手势", "N", "", null),
+        new("TouchPad", "按下触摸板", "按下触摸板", "M", "Backspace", "Touchpad"),
+        new("Options", "Options", "菜单", "Tab", "Return", "Start"),
+        new("Up", "十字键上", "十字键上", "1", "Up", "DpadUp"),
+        new("Left", "十字键左", "十字键左", "2", "Left", "DpadLeft"),
+        new("Right", "十字键右", "十字键右", "3", "Right", "DpadRight"),
+        new("TouchPadMode", "触摸板绘制", "用鼠标在触摸板绘制", "F6", "F6", ""),
+        new("GyroToggle", "体感倾斜", "摇杆模拟倾斜", "", "", "Back"),
+        new("SpeakerVolume", "手柄扬声器", "调节手柄扬声器音量", "", "1", ""),
+        new("VibrationIntensity", "震动强度", "调节手柄震动强度", "", "2", ""),
+        new("TriggerEffectIntensity", "扳机力度", "调节自适应扳机力度", "", "3", ""),
     ];
     /// Keys the emulator keeps for itself.
     public static readonly string[] Reserved = ["F1", "F2", "F7", "F8", "F11"];
@@ -285,12 +285,12 @@ public static class Logic
     /// What a stored key or controller button is called on the screen.
     public static string Label(string input) => input switch
     {
-        "Mouse:Left" => "Left click", "Mouse:Right" => "Right click", "Mouse:Middle" => "Middle click", "Mouse:X1" => "Mouse back", "Mouse:X2" => "Mouse forward",
+        "Mouse:Left" => "鼠标左键", "Mouse:Right" => "鼠标右键", "Mouse:Middle" => "鼠标中键", "Mouse:X1" => "鼠标侧键后退", "Mouse:X2" => "鼠标侧键前进",
         "Return" => "Enter", "Left Shift" => "Shift", "Left Ctrl" => "Ctrl", "Left Alt" => "Alt",
-        "Up" => "Arrow up", "Down" => "Arrow down", "Left" => "Arrow left", "Right" => "Arrow right",
-        "South" => "Cross", "East" => "Circle", "West" => "Square", "North" => "Triangle", "LeftShoulder" => "L1", "RightShoulder" => "R1", "LeftTrigger" => "L2", "RightTrigger" => "R2",
-        "Back" => "Create", "Start" => "Options", "LeftStick" => "L3", "RightStick" => "R3", "DpadUp" => "D-pad up", "DpadDown" => "D-pad down", "DpadLeft" => "D-pad left",
-        "DpadRight" => "D-pad right", "Guide" => "PS", _ => input,
+        "Up" => "方向键上", "Down" => "方向键下", "Left" => "方向键左", "Right" => "方向键右",
+        "South" => "叉键 ×", "East" => "圆圈 ○", "West" => "方块 □", "North" => "三角 △", "LeftShoulder" => "L1", "RightShoulder" => "R1", "LeftTrigger" => "L2", "RightTrigger" => "R2",
+        "Back" => "Create", "Start" => "Options", "LeftStick" => "L3", "RightStick" => "R3", "DpadUp" => "十字键上", "DpadDown" => "十字键下", "DpadLeft" => "十字键左",
+        "DpadRight" => "十字键右", "Guide" => "PS 键", _ => input,
     };
 
     /// One key does one thing: the control that had it loses it. Returns the new table and that control's id or "".

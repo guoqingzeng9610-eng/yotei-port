@@ -28,29 +28,30 @@ public partial class PlayPage : Page
         var (s, info, game) = (M.S, M.Info, M.Game);
         Setup.IsVisible = !M.Ready;
         Intro.IsVisible = !M.Ready;
-        Intro.Text = M.Exe == null ? "Two things are needed, then you can play." : "Put your game into the folder “game”.";
+        Intro.Text = M.Exe == null ? "准备好以下两项后即可开始游玩。" : "请将游戏文件放入 “game” 文件夹，或选择游戏目录。";
         Summary.IsVisible = M.Ready;
         var native = M.RenderSize == M.OutputSize;
-        Scaler.Content = native ? "Native" : M.UpscalerName;
-        SourceSize.Text = native ? "" : $"from {M.RenderSize}";
-        Tracing.Content = s.RayTracing ? "On the graphics card" : "Without card support";
-        Generation.Content = M.Generates ? $"On, up to {s.FrameGenMax} %" : "Off";
-        InputDevice.Content = M.Pad?.Name ?? "Keyboard and mouse";
+        Scaler.Content = native ? "原生分辨率" : M.UpscalerName;
+        SourceSize.Text = native ? "" : $"渲染自 {M.RenderSize}";
+        Tracing.Content = s.RayTracing ? "硬件光追（已开启）" : "已关闭";
+        Generation.Content = M.DlssGenerates ? $"NVIDIA DLSS {s.DlssFrameGenMult}× 帧生成"
+            : M.Generates ? $"AMD FSR 补帧（最高 {s.FrameGenMax} %）" : "已关闭";
+        InputDevice.Content = M.Pad?.Name ?? "键盘与鼠标";
         var hasExe = M.Exe != null;
-        ExeOk.IsVisible = hasExe; ExeFind.IsVisible = !hasExe; ExeText.Text = hasExe ? $"{M.Exe!.Label}, next to this launcher" : $"Download it under Versions, or put it next to this launcher, into {Emulator.Root}";
-        GameOk.IsVisible = info.GameOk; GameFind.IsVisible = !info.GameOk; GameText.Text = info.GameOk ? info.GameDir : $"Put your own copy into {Emulator.GameFolder}. eboot.bin has to be in it or one folder deeper.";
+        ExeOk.IsVisible = hasExe; ExeFind.IsVisible = !hasExe; ExeText.Text = hasExe ? $"{M.Exe!.Label}，位于启动器目录" : $"请在“版本”页下载，或放入 {Emulator.Root}";
+        GameOk.IsVisible = info.GameOk; GameFind.IsVisible = !info.GameOk; GameText.Text = info.GameOk ? info.GameDir : $"请将游戏放入 {Emulator.GameFolder}（需包含 eboot.bin）。";
         ExeFind.Classes.Set("ink", !hasExe); GameOpen.Classes.Set("ink", hasExe);
         StyleStep(ExeStep, ExeStepText, hasExe, "1");
         StyleStep(GameStep, GameStepText, info.GameOk, "2");
-        var wrong = info.GameOk && !Logic.Knows(info.PatchVersion) ? $"This is version {info.GameVersion}. Resolution, frame limit and detail only work with {Logic.GameVersion} and {Logic.NewerVersion}." : M.PatchWarning;
+        var wrong = info.GameOk && !Logic.Knows(info.PatchVersion) ? $"当前游戏版本为 {info.GameVersion}。分辨率、帧率与细节补丁仅适配 {Logic.GameVersion} 和 {Logic.NewerVersion}。" : M.PatchWarning;
         Wrong.IsVisible = wrong != null;
         Wrong.Text = wrong;
 
-        (Line1.Text, Line2.Text) = !M.Ready ? (hasExe ? "The game is missing" : "Something is missing", "This page looks again when you come back to it")
-            : M.Busy ? ("Starting", "The window can stay black for a moment")
-            : game.Kind == GameKind.Running ? ($"Playing for {Since(DateTime.Now - game.Since)}", "Comes back when you quit")
-            : game.Kind == GameKind.Other ? ("The emulator is already running.", "Close that one first")
-            : (s.Backup ? "Your save is copied first." : "Your save is not copied first.", $"Game version {(info.GameVersion == "" ? "unknown" : info.GameVersion)}");
+        (Line1.Text, Line2.Text) = !M.Ready ? (hasExe ? "缺少游戏文件" : "缺少必要文件", "放好文件后切回本页会自动检测")
+            : M.Busy ? ("正在启动…", "首次启动或预热着色器时窗口可能短暂黑屏")
+            : game.Kind == GameKind.Running ? ($"已游玩 {Since(DateTime.Now - game.Since)}", "退出游戏后启动器会自动恢复")
+            : game.Kind == GameKind.Other ? ("模拟器已在运行", "请先关闭正在运行的模拟器")
+            : (s.Backup ? "启动前将自动备份存档" : "未开启启动前自动备份", $"游戏版本 {(info.GameVersion == "" ? "未知" : info.GameVersion)}");
 
         PlayBtn.Classes.Set("playing", game.Kind == GameKind.Running);
         StateDot.IsVisible = M.Busy || game.Kind is GameKind.Running or GameKind.Other;
@@ -59,16 +60,16 @@ public partial class PlayPage : Page
         Problem.IsVisible = game.Kind == GameKind.Failed;
         var badKey = game.Tail.Contains("Invalid input mapping");
         var badConfig = game.Tail.Contains(": wrong value for "); // the emulator read config.json and stopped
-        ProblemHead.Text = $"The game stopped with an error (code 0x{game.Code:X}).";
-        ProblemText.Text = game.Tail == "" ? "The emulator wrote no message." : game.Tail;
-        ProblemHelp.Text = badKey ? "One of your keys is not known to this emulator version. Set it again under Controls."
-            : badConfig ? "Change that setting in config.json, in the launcher's folder, then play again."
-            : s.Logs ? $"The log is in the launcher's folder, in {(M.Modern ? "_kyty.txt" : "_kyty_launcher.txt")}." : "Try once more. If it stops again, turn on logs to find out why.";
+        ProblemHead.Text = $"游戏异常退出（错误码 0x{game.Code:X}）。";
+        ProblemText.Text = game.Tail == "" ? "模拟器未输出错误信息。" : game.Tail;
+        ProblemHelp.Text = badKey ? "当前模拟器不识别某项按键映射，请前往“控制”页重新设置。"
+            : badConfig ? "请检查启动器目录中 config.json 里的该项配置后重试。"
+            : s.Logs ? $"日志已保存至启动器目录的 {(M.Modern ? "_kyty.txt" : "_kyty_launcher.txt")}。" : "可再试一次；如果再次崩溃，请点击下方开启日志以排查原因。";
         ToKeys.IsVisible = badKey;
         Retry.IsVisible = !badKey && !badConfig && !s.Logs;
     }
 
-    static string Since(TimeSpan t) => t.TotalMinutes < 1 ? "less than a minute" : t.TotalHours < 1 ? $"{(int)t.TotalMinutes} min" : $"{(int)t.TotalHours} h {t.Minutes} min";
+    static string Since(TimeSpan t) => t.TotalMinutes < 1 ? "不到 1 分钟" : t.TotalHours < 1 ? $"{(int)t.TotalMinutes} 分钟" : $"{(int)t.TotalHours} 小时 {t.Minutes} 分钟";
 
     void OnOutput(object? sender, RoutedEventArgs e) => M.Go("picture", "Output");
     void OnScaler(object? sender, RoutedEventArgs e) => M.Go("picture", M.RenderSize == M.OutputSize ? "Scale" : "Upscaler");

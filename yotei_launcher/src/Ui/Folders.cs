@@ -13,7 +13,7 @@ static class Folders
         var storage = TopLevel.GetTopLevel(from)!.StorageProvider;
         if (key == "updateDir")
         {
-            var chosen = await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Choose the folder with the files of the update" });
+            var chosen = await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "选择更新补丁所在的文件夹" });
             if (chosen.Count == 0 || chosen[0].TryGetLocalPath() is not { } update) return;
             m.S.UpdateDir = Emulator.Short(update);
             await m.Look();
@@ -22,9 +22,9 @@ static class Folders
         }
         var (title, name, pattern, missing) = key switch
         {
-            "gameDir" => ("Choose eboot.bin in the folder of your game", "Game", "eboot.bin", "No eboot.bin of Ghost of Yōtei in that folder."),
-            "dlssDir" => ("Choose nvngx_dlss.dll", "DLSS", "nvngx_dlss.dll", "No nvngx_dlss.dll in that folder."),
-            _ => ("Choose amd_fidelityfx_loader_vk.dll", "FidelityFX", "amd_fidelityfx_loader_vk.dll", "No FidelityFX files in that folder."),
+            "gameDir" => ("请选择游戏目录中的 eboot.bin", "游戏主程序", "eboot.bin", "该文件夹中未找到《羊蹄山之魂》的 eboot.bin。"),
+            "dlssDir" => ("请选择 nvngx_dlss.dll", "DLSS", "nvngx_dlss.dll", "该文件夹中未找到 nvngx_dlss.dll。"),
+            _ => ("请选择 amd_fidelityfx_loader_vk.dll", "FidelityFX", "amd_fidelityfx_loader_vk.dll", "该文件夹中未找到 FidelityFX 文件。"),
         };
         var start = key switch { "gameDir" => m.Info.GameDir, "dlssDir" => m.Info.DlssDir, _ => m.Info.FsrDir };
         var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions

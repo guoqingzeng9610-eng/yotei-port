@@ -4196,6 +4196,9 @@ int KYTY_SYSV_ABI pthread_attr_setdetachstate(LibKernel::PthreadAttr* attr, int 
 	return POSIX_PTHREAD_CALL(LibKernel::PthreadAttrSetdetachstate(attr, state));
 }
 
+#ifdef pthread_attr_setguardsize
+#undef pthread_attr_setguardsize
+#endif
 int KYTY_SYSV_ABI pthread_attr_setguardsize(LibKernel::PthreadAttr* attr, size_t guard_size) {
 	// PRINT_NAME();
 

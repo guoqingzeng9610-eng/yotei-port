@@ -131,7 +131,7 @@ public sealed partial class Model : INotifyPropertyChanged
     Settings? Read()
     {
         var saved = Emulator.LoadSettings(out var broken);
-        if (broken) Toast("config.json has a mistake in it and was not read. A copy is in config.json.broken.");
+        if (broken) Toast("config.json 格式有误无法读取，已备份到 config.json.broken。");
         return saved;
     }
 
@@ -174,12 +174,15 @@ public sealed partial class Model : INotifyPropertyChanged
     public bool CanPlay => Ready && Still;
     /// No game runs and none is starting.
     public bool Still => !Busy && Game.Kind is GameKind.Idle or GameKind.Failed;
-    public string PlayText => Game.Kind == GameKind.Running ? "Playing" : "Play";
+    public string PlayText => Game.Kind == GameKind.Running ? "运行中" : "开始游戏";
     public bool HasDlss => Info.DlssDir != "";
     public bool HasFsr => Info.FsrDir != "";
+    public bool HasStreamline => File.Exists(Path.Combine(Emulator.Root, "streamline", "sl.interposer.dll"))
+        || File.Exists(Path.Combine(Emulator.Root, "streamline", "bin", "x64", "sl.interposer.dll"));
     /// The upscaler that will really run.
     public string UpscalerName => S.Upscaler == "dlss" && HasDlss ? "DLSS" : "FSR 3";
-    public bool Generates => S.FrameGen && HasFsr;
+    public bool Generates => S.FrameGen && HasFsr && !S.DlssFrameGen;
+    public bool DlssGenerates => S.DlssFrameGen && HasStreamline;
     public Pixels OutputSize { get { var o = Logic.OutputOf(S); return new(o.W, o.H); } }
     public Pixels RenderSize => Logic.RenderSize(S);
     public LaunchFacts Facts => new(Info.GameDir, Emulator.Full(S.UpdateDir), Emulator.PatchFile, Info.DlssDir, Info.FsrDir, Pad != null, Exe?.MouseLook == true);
@@ -225,8 +228,8 @@ public sealed partial class Model : INotifyPropertyChanged
             TakeEdit();
             await Look(); // there may be a newer emulator by now
             if (closed) return;
-            if (!Ready) throw new InvalidOperationException("The emulator or the game is not in its folder any more.");
-            if (Emulator.AnyRunning()) throw new InvalidOperationException("The emulator is already running. Close it first.");
+            if (!Ready) throw new InvalidOperationException("模拟器或游戏文件已不在指定目录中。");
+            if (Emulator.AnyRunning()) throw new InvalidOperationException("模拟器已在运行，请先关闭它。");
             Write();
             if (S.Backup) await Task.Run(Emulator.Backup);
             if (closed) return;
@@ -251,7 +254,7 @@ public sealed partial class Model : INotifyPropertyChanged
     {
         get
         {
-            if (Exe == null) return "There is no emulator yet.";
+            if (Exe == null) return "当前目录尚无模拟器程序。";
             if (Modern) return Config.Text(Emulator.Fill(S, Info, Pad != null)).Replace("\r", "");
             var (args, env) = Launch;
             return Exe.Name + string.Concat(args.Select(a => (a.StartsWith("--") ? "\n  " : " ") + Emulator.Quote(a))) + "\n\n" + string.Join("\n", env.Select(p => p.Key + "=" + p.Value));

@@ -1,17 +1,17 @@
 <ui:Page xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="using:Yotei" x:Class="Yotei.VersionsPage" x:DataType="ui:Model">
   <StackPanel>
     <DockPanel Margin="0,0,0,10">
-      <Button DockPanel.Dock="Right" Classes="ink" Content="Check now" IsEnabled="{Binding MayCheck}" VerticalAlignment="Center" Margin="20,0,0,0" Click="OnCheck"/>
-      <TextBlock Classes="h1" Text="Versions"/>
+      <Button DockPanel.Dock="Right" Classes="ink" Content="立即检查" IsEnabled="{Binding MayCheck}" VerticalAlignment="Center" Margin="20,0,0,0" Click="OnCheck"/>
+      <TextBlock Classes="h1" Text="版本"/>
     </DockPanel>
     <TextBlock x:Name="News" Classes="soft" Text="{Binding VersionNews}" AutomationProperties.LiveSetting="Polite"/>
 
     <Border x:Name="Working" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="10" Padding="18,14" Margin="0,14,0,0" IsVisible="{Binding HasJob}">
       <DockPanel>
-        <Button x:Name="Stop" DockPanel.Dock="Right" Content="Cancel" VerticalAlignment="Center" Margin="18,0,0,0" IsEnabled="{Binding !JobStopping}" Click="OnStop"/>
+        <Button x:Name="Stop" DockPanel.Dock="Right" Content="取消" VerticalAlignment="Center" Margin="18,0,0,0" IsEnabled="{Binding !JobStopping}" Click="OnStop"/>
         <StackPanel VerticalAlignment="Center" Spacing="9">
           <TextBlock Text="{Binding JobText}" FontWeight="Bold" TextWrapping="Wrap"/>
-          <ProgressBar Height="6" MinHeight="6" MinWidth="0" CornerRadius="3" Value="{Binding JobPart}" IsIndeterminate="{Binding JobVague}" Foreground="{StaticResource Ginkgo}" Background="{DynamicResource Sunk}" AutomationProperties.Name="Progress"/>
+          <ProgressBar Height="6" MinHeight="6" MinWidth="0" CornerRadius="3" Value="{Binding JobPart}" IsIndeterminate="{Binding JobVague}" Foreground="{StaticResource Ginkgo}" Background="{DynamicResource Sunk}" AutomationProperties.Name="进度"/>
         </StackPanel>
       </DockPanel>
     </Border>
@@ -20,23 +20,23 @@
     </Border>
     <Border x:Name="Again" Background="{DynamicResource GoodBg}" BorderBrush="{DynamicResource Good}" BorderThickness="1" CornerRadius="10" Padding="18,14" Margin="0,14,0,0" IsVisible="{Binding NeedsRestart}">
       <DockPanel>
-        <Button DockPanel.Dock="Right" Content="Restart now" VerticalAlignment="Center" Margin="18,0,0,0" IsEnabled="{Binding MayFetch}" Click="OnRestart"/>
-        <TextBlock Text="The emulator is ready. The launcher itself changes when it starts again." Foreground="{DynamicResource Good}" FontWeight="Bold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+        <Button DockPanel.Dock="Right" Content="立即重启" VerticalAlignment="Center" Margin="18,0,0,0" IsEnabled="{Binding MayFetch}" Click="OnRestart"/>
+        <TextBlock Text="模拟器已就绪，重启启动器即可生效。" Foreground="{DynamicResource Good}" FontWeight="Bold" TextWrapping="Wrap" VerticalAlignment="Center"/>
       </DockPanel>
     </Border>
 
-    <TextBlock Classes="h2" Text="Launcher and emulator"/>
+    <TextBlock Classes="h2" Text="启动器与模拟器"/>
     <ItemsControl x:Name="List" Margin="0,4,0,0">
       <ItemsControl.ItemTemplate>
         <DataTemplate x:DataType="ui:VersionLine">
           <Border Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="10" Padding="18,14" Margin="0,0,0,10">
             <DockPanel>
               <Button DockPanel.Dock="Right" Content="{Binding Do}" IsEnabled="{Binding Usable}" MinWidth="124" HorizontalContentAlignment="Center" VerticalAlignment="Center" Margin="18,0,0,0" Click="OnLine" AutomationProperties.Name="{Binding Spoken}"/>
-              <Button DockPanel.Dock="Right" Classes="link" Content="What is new" IsVisible="{Binding Release, Converter={x:Static ObjectConverters.IsNotNull}}" VerticalAlignment="Center" FontSize="13.5" Click="OnNotes" AutomationProperties.Name="{Binding Name, StringFormat='What is new in {0}'}"/>
+              <Button DockPanel.Dock="Right" Classes="link" Content="更新日志" IsVisible="{Binding Release, Converter={x:Static ObjectConverters.IsNotNull}}" VerticalAlignment="Center" FontSize="13.5" Click="OnNotes" AutomationProperties.Name="{Binding Name, StringFormat='查看 {0} 更新内容'}"/>
               <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,18,0">
                 <WrapPanel>
                   <TextBlock Text="{Binding Name}" FontWeight="Bold" Margin="0,0,10,0"/>
-                  <Border Background="{DynamicResource Sunk}" CornerRadius="5" Padding="8,1" IsVisible="{Binding Pre}"><TextBlock Text="Pre-release" FontSize="12.5" FontWeight="Bold"/></Border>
+                  <Border Background="{DynamicResource Sunk}" CornerRadius="5" Padding="8,1" IsVisible="{Binding Pre}"><TextBlock Text="测试版" FontSize="12.5" FontWeight="Bold"/></Border>
                 </WrapPanel>
                 <TextBlock Classes="help" Text="{Binding Note}"/>
               </StackPanel>
@@ -46,28 +46,28 @@
       </ItemsControl.ItemTemplate>
     </ItemsControl>
     <Border Classes="group">
-      <ui:Row x:Name="CheckUpdates" Classes="last" Title="Look for new versions at every start" Help="Asks GitHub. Nothing is downloaded without a click.">
+      <ui:Row x:Name="CheckUpdates" Classes="last" Title="每次启动时检查更新" Help="仅检查 GitHub 列表，不会未经点击自动下载。">
         <CheckBox IsChecked="{Binding S.CheckUpdates}"/>
       </ui:Row>
     </Border>
 
-    <TextBlock Classes="h2" Text="Downloads"/>
+    <TextBlock Classes="h2" Text="组件下载"/>
     <Border Classes="group">
       <StackPanel>
-        <ui:Row x:Name="Dlss" Title="NVIDIA DLSS" Help="{Binding DlssHelp}">
+        <ui:Row x:Name="Dlss" Title="NVIDIA DLSS 超分辨率" Help="{Binding DlssHelp}">
           <StackPanel Orientation="Horizontal" Spacing="18">
-            <Button Classes="link" Content="Licence" FontSize="13.5" VerticalAlignment="Center" Tag="{x:Static ui:Updates.Dlss}" Click="OnLicence" AutomationProperties.Name="NVIDIA's licence"/>
+            <Button Classes="link" Content="许可协议" FontSize="13.5" VerticalAlignment="Center" Tag="{x:Static ui:Updates.Dlss}" Click="OnLicence" AutomationProperties.Name="NVIDIA 许可协议"/>
             <Button Content="{Binding DlssDo}" IsEnabled="{Binding DlssWanted}" Click="OnDlss" AutomationProperties.Name="{Binding DlssDo, StringFormat='{}{0} DLSS'}"/>
           </StackPanel>
         </ui:Row>
-        <ui:Row x:Name="Fsr" Title="AMD FSR and frame generation" Help="{Binding FsrHelp}">
+        <ui:Row x:Name="Fsr" Title="AMD FSR 与补帧组件" Help="{Binding FsrHelp}">
           <StackPanel Orientation="Horizontal" Spacing="18">
-            <Button Classes="link" Content="Licence" FontSize="13.5" VerticalAlignment="Center" Tag="{x:Static ui:Updates.Fsr}" Click="OnLicence" AutomationProperties.Name="AMD's licence"/>
+            <Button Classes="link" Content="许可协议" FontSize="13.5" VerticalAlignment="Center" Tag="{x:Static ui:Updates.Fsr}" Click="OnLicence" AutomationProperties.Name="AMD 许可协议"/>
             <Button Content="{Binding FsrDo}" IsEnabled="{Binding FsrWanted}" Click="OnFsr" AutomationProperties.Name="{Binding FsrDo, StringFormat='{}{0} FSR'}"/>
           </StackPanel>
         </ui:Row>
-        <ui:Row x:Name="GamePatches" Classes="last" Title="Game patches" Help="{Binding PatchHelp}">
-          <Button Content="Get newest" IsEnabled="{Binding MayFetch}" Click="OnPatches" AutomationProperties.Name="Get the newest game patches"/>
+        <ui:Row x:Name="GamePatches" Classes="last" Title="游戏补丁" Help="{Binding PatchHelp}">
+          <Button Content="获取最新" IsEnabled="{Binding MayFetch}" Click="OnPatches" AutomationProperties.Name="获取最新游戏补丁"/>
         </ui:Row>
       </StackPanel>
     </Border>
@@ -76,7 +76,7 @@
   <ui:Page.Stage>
     <StackPanel MaxWidth="520" HorizontalAlignment="Left">
       <TextBlock Classes="head" Text="{Binding VersionHead}"/>
-      <TextBlock Classes="soft" Text="An update replaces what is marked. The version you have now goes into the folder versions first, so you can always play with it again." Margin="0,10,0,22"/>
+      <TextBlock Classes="soft" Text="在线更新会替换带黄点标记的文件，旧版会先备份至 versions 目录。注意：在线更新会覆盖本地 DLSS-G 汉化编译版。" Margin="0,10,0,22"/>
       <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="10" Padding="20,16">
         <ItemsControl ItemsSource="{x:Static ui:VersionsPage.Folder}">
           <ItemsControl.ItemTemplate>
@@ -90,7 +90,7 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
       </Border>
-      <Button Content="Open folder" HorizontalAlignment="Left" Margin="0,22,0,0" Click="OnFolder"/>
+      <Button Content="打开目录" HorizontalAlignment="Left" Margin="0,22,0,0" Click="OnFolder"/>
     </StackPanel>
   </ui:Page.Stage>
 </ui:Page>

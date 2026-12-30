@@ -16,6 +16,7 @@
 #include "graphics/host_gpu/renderer/sync.h"
 #include "graphics/presentation/presenter.h"
 #include "graphics/presentation/renderDoc.h"
+#include "graphics/presentation/streamlineDlss.h"
 #include "graphics/presentation/videoOut.h"
 #include "graphics/presentation/window.h"
 #include "graphics/shader/shader.h"
@@ -33,6 +34,16 @@
 #include <cstring>
 #include <mutex>
 #include <vector>
+
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#ifdef MemoryBarrier
+#undef MemoryBarrier
+#endif
+#endif
 
 namespace Libs::Graphics {
 
@@ -73,7 +84,56 @@ void Initialize() {
 	auto width  = Config::GetScreenWidth();
 	auto height = Config::GetScreenHeight();
 
+#if defined(_WIN32)
+	// Keep DriverDmemBase and PS5 HOST_USER VA range free while Vulkan/Streamline/CUDA
+	// initializes its UVA pool, avoiding NVIDIA UVA reservation collision.
+	std::vector<void*> guest_va_guards;
+	if (StreamlineDlss::Requested()) {
+		constexpr uint64_t kGuestVaGuardStart = 0x0800000000ull;
+		constexpr uint64_t kGuestVaGuardEnd   = 0xfc00000000ull;
+		SYSTEM_INFO        si {};
+		GetSystemInfo(&si);
+		const uint64_t gran = si.dwAllocationGranularity != 0
+		                          ? static_cast<uint64_t>(si.dwAllocationGranularity)
+		                          : 0x10000ull;
+		uint64_t cursor     = kGuestVaGuardStart;
+		while (cursor < kGuestVaGuardEnd) {
+			MEMORY_BASIC_INFORMATION mbi {};
+			if (VirtualQuery(reinterpret_cast<LPCVOID>(cursor), &mbi, sizeof(mbi)) == 0 ||
+			    mbi.RegionSize == 0) {
+				break;
+			}
+			const uint64_t reg_base = reinterpret_cast<uint64_t>(mbi.BaseAddress);
+			const uint64_t reg_end  = reg_base + static_cast<uint64_t>(mbi.RegionSize);
+			if (mbi.State == MEM_FREE) {
+				const uint64_t clamped_start =
+				    reg_base > kGuestVaGuardStart ? reg_base : kGuestVaGuardStart;
+				const uint64_t clamped_end =
+				    reg_end < kGuestVaGuardEnd ? reg_end : kGuestVaGuardEnd;
+				const uint64_t aligned_start = (clamped_start + gran - 1ull) & ~(gran - 1ull);
+				const uint64_t aligned_end   = clamped_end & ~(gran - 1ull);
+				if (aligned_end > aligned_start) {
+					void* guard = VirtualAlloc(reinterpret_cast<void*>(aligned_start),
+					                           static_cast<SIZE_T>(aligned_end - aligned_start),
+					                           MEM_RESERVE, PAGE_NOACCESS);
+					if (guard != nullptr) {
+						guest_va_guards.push_back(guard);
+					}
+				}
+			}
+			if (reg_end <= cursor) {
+				break;
+			}
+			cursor = reg_end;
+		}
+	}
+#endif
 	auto& presenter = WindowInit(width, height);
+#if defined(_WIN32)
+	for (void* guard: guest_va_guards) {
+		VirtualFree(guard, 0, MEM_RELEASE);
+	}
+#endif
 	auto& video_out = VideoOut::VideoOutInit(width, height, presenter);
 	g_renderer      = &presenter.Renderer();
 	g_renderer->InitializeGpu(&video_out);

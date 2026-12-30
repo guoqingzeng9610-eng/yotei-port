@@ -13,6 +13,7 @@
 #include "graphics/host_gpu/renderer/upscaler/frameGenerator.h"
 #include "graphics/host_gpu/renderer/upscaler/fsr.h"
 #include "graphics/host_gpu/renderer/upscaler/fsr3Passes.h"
+#include "graphics/presentation/streamlineDlss.h"
 #include "graphics/shader/shaderBindings.h"
 #include "kernel/memory.h"
 
@@ -488,8 +489,11 @@ void RenderExecutor::NoteFrameGenerationPass(const ShaderStageRuntime& pixel) {
 bool RenderExecutor::ReplaceFsr3(const ShaderComputeInputInfo& input, CommandBuffer& buffer) {
 	const bool dlss =
 	    Config::Fsr3ToDlssEnabled() && Dlss::Capabilities() != nullptr && !Fsr::Enabled();
+	const bool sl_fg = StreamlineDlss::FgActive();
+	const bool sl_sr = StreamlineDlss::SrActive();
 	const auto& info = input.stage.module->info;
-	if (!dlss && (info.shader_hash != Fsr3::PREPARE_INPUTS || !FrameGeneration::Enabled())) {
+	if (!dlss && !sl_sr &&
+	    (info.shader_hash != Fsr3::PREPARE_INPUTS || (!FrameGeneration::Enabled() && !sl_fg))) {
 		return false;
 	}
 	const auto& resources = *input.stage.resources;
@@ -517,7 +521,93 @@ bool RenderExecutor::ReplaceFsr3(const ShaderComputeInputInfo& input, CommandBuf
 				std::copy_n(image(3), 8, request.input);
 				request.context = info.shader_hash;
 				m_fsr3_request  = request;
-				if (FrameGeneration::Enabled()) {
+				if (sl_fg || sl_sr) {
+					auto&      cache   = m_context.GetTextureCache();
+					const auto resolve = [&](const uint32_t* words) {
+						ShaderRecompiler::IR::ImageResource resource {};
+						resource.resource_class     = ShaderRecompiler::IR::ImageResourceClass::Sampled;
+						resource.numeric_class      = Prospero::TextureNumericClass::Float;
+						resource.dimension          = ShaderRecompiler::Decoder::ImageDimension::Dim2D;
+						resource.read               = true;
+						resource.sample_access_only = false;
+						ShaderRecompiler::IR::DescriptorValue value {};
+						std::copy_n(words, 8, value.dwords.begin());
+						value.dword_count                  = 8;
+						auto binding                       = ResolveTexture(resource, value);
+						binding.desc.view_info.level_count = 1;
+						binding.desc.view_info.min_lod     = 0;
+						BindImage(binding.image_id, false);
+						return binding;
+					};
+					const std::array<const uint32_t*, 3> words {request.depth, request.motion,
+					                                            request.input};
+					std::array<TextureBinding, 3>        bindings {resolve(words[0]), resolve(words[1]),
+					                                               resolve(words[2])};
+					bool                                 ok = true;
+					for (size_t i = 0; i < bindings.size(); ++i) {
+						auto& binding = bindings[i];
+						if (binding.image_id) {
+							auto& previous = cache.GetImage(binding.image_id);
+							if (!previous.registered || previous.binding.needs_rebind) {
+								previous.binding = {};
+								binding          = resolve(words[i]);
+							}
+						}
+						if (!binding.image_id) {
+							ok = false;
+							break;
+						}
+						binding.image_view = cache.FindTexture(binding.image_id, binding.desc);
+					}
+					if (ok) {
+						buffer.EndRendering();
+						std::array<StreamlineDlss::SceneAttachment, 3> atts {};
+						for (size_t i = 0; i < bindings.size(); ++i) {
+							auto&       img    = cache.GetImage(bindings[i].image_id);
+							const auto& view   = bindings[i].desc.view_info;
+							const auto  extent = bindings[i].desc.info.MipExtent(view.base_level);
+							img.Transit(vk::ImageLayout::eGeneral, vk::AccessFlagBits2::eShaderRead,
+							            ImageSubresourceRange {view.base_level, 1, view.base_layer, 1},
+							            buffer.Handle());
+							const bool is_depth = img.info.IsDepth();
+							atts[i].image       = img.backing.image;
+							atts[i].view        = bindings[i].image_view;
+							atts[i].format      = is_depth ? img.backing.format : view.format;
+							atts[i].layout      = vk::ImageLayout::eGeneral;
+							atts[i].usage       = img.backing.usage;
+							atts[i].width       = extent.width;
+							atts[i].height      = extent.height;
+						}
+						// Sanitize NaN/Inf in motion vectors before both Streamline DLSS-G and DLSS SR.
+						const UpscaleGuard::Input motion {&cache.GetImage(bindings[1].image_id),
+						                                  bindings[1].desc.view_info,
+						                                  UpscaleGuard::Motion, request.width,
+						                                  request.height};
+						m_upscale_guard.Check(m_context.GetCommandScheduler(), {&motion, 1},
+						                      request.motion_scale, request.width, request.height,
+						                      m_frame);
+						m_upscale_guard.NoteMotionChecked(motion, m_frame);
+						StreamlineDlss::Fsr3Constants sl_cb {};
+						sl_cb.render_w  = static_cast<uint32_t>(constants.render_size[0]);
+						sl_cb.render_h  = static_cast<uint32_t>(constants.render_size[1]);
+						sl_cb.upscale_w = static_cast<uint32_t>(constants.upscale_size[0]);
+						sl_cb.upscale_h = static_cast<uint32_t>(constants.upscale_size[1]);
+						std::copy_n(constants.device_to_view_depth, 4, sl_cb.device_to_view_depth);
+						sl_cb.jitter[0]             = constants.jitter[0];
+						sl_cb.jitter[1]             = constants.jitter[1];
+						sl_cb.mvec_scale[0]         = constants.motion_scale[0];
+						sl_cb.mvec_scale[1]         = constants.motion_scale[1];
+						sl_cb.mvec_jitter_cancel[0] = constants.motion_jitter_cancellation[0];
+						sl_cb.mvec_jitter_cancel[1] = constants.motion_jitter_cancellation[1];
+						sl_cb.tan_half_fov          = constants.tan_half_fov;
+						sl_cb.frame_index           = constants.frame_index;
+						sl_cb.delta_time            = constants.delta_time;
+						sl_cb.valid                 = true;
+						StreamlineDlss::NoteFsr3PrepareInputs(buffer.Handle(), atts[0], atts[1],
+						                                      atts[2], sl_cb);
+					}
+					ResetBindings();
+				} else if (FrameGeneration::Enabled()) {
 					PrepareFrameGeneration(buffer, request, constants.device_to_view_depth,
 					                       constants.view_space_to_meters);
 				}
@@ -534,19 +624,89 @@ bool RenderExecutor::ReplaceFsr3(const ShaderComputeInputInfo& input, CommandBuf
 			// Both passes read the color image, so their bindings are in the expected order.
 			if (request && std::equal(request->input, request->input + 8, image(6))) {
 				std::copy_n(image(9), 8, request->output);
-				if (!m_fsr3_replaced) {
-					request->flags |= Pssr::kReset; // DLSS missed at least the last frame.
+				if (sl_sr) {
+					auto&      cache   = m_context.GetTextureCache();
+					const auto resolve = [&](const uint32_t* words, bool output) {
+						ShaderRecompiler::IR::ImageResource resource {};
+						resource.resource_class =
+						    output ? ShaderRecompiler::IR::ImageResourceClass::Storage
+						           : ShaderRecompiler::IR::ImageResourceClass::Sampled;
+						resource.numeric_class = Prospero::TextureNumericClass::Float;
+						resource.dimension     = ShaderRecompiler::Decoder::ImageDimension::Dim2D;
+						resource.read          = !output;
+						resource.written       = output;
+						ShaderRecompiler::IR::DescriptorValue value {};
+						std::copy_n(words, 8, value.dwords.begin());
+						value.dword_count                  = 8;
+						auto binding                       = ResolveTexture(resource, value);
+						binding.desc.view_info.level_count = 1;
+						binding.desc.view_info.min_lod     = 0;
+						BindImage(binding.image_id, output);
+						return binding;
+					};
+					auto col_in  = resolve(image(6), false);
+					auto col_out = resolve(image(9), true);
+					auto acquire = [&](TextureBinding& binding, const uint32_t* words, bool out) {
+						if (binding.image_id) {
+							auto& prev = cache.GetImage(binding.image_id);
+							if (!prev.registered || prev.binding.needs_rebind) {
+								prev.binding = {};
+								binding      = resolve(words, out);
+							}
+						}
+						if (binding.image_id) {
+							binding.image_view = cache.FindTexture(binding.image_id, binding.desc);
+						}
+					};
+					acquire(col_in, image(6), false);
+					acquire(col_out, image(9), true);
+					if (col_in.image_id && col_out.image_id) {
+						buffer.EndRendering();
+						auto make_att = [&](const TextureBinding& tb, vk::AccessFlags2 access) {
+							auto&       img    = cache.GetImage(tb.image_id);
+							const auto& view   = tb.desc.view_info;
+							const auto  extent = tb.desc.info.MipExtent(view.base_level);
+							img.Transit(vk::ImageLayout::eGeneral, access,
+							            ImageSubresourceRange {view.base_level, 1, view.base_layer, 1},
+							            buffer.Handle());
+							StreamlineDlss::SceneAttachment att {};
+							att.image  = img.backing.image;
+							att.view   = tb.image_view;
+							att.format = view.format;
+							att.layout = vk::ImageLayout::eGeneral;
+							att.usage  = img.backing.usage;
+							att.width  = extent.width;
+							att.height = extent.height;
+							return att;
+						};
+						const auto in_att  = make_att(col_in, vk::AccessFlagBits2::eShaderRead);
+						const auto out_att = make_att(col_out, vk::AccessFlagBits2::eShaderWrite);
+						auto&      timer   = m_context.GetCommandScheduler().GetGpuTimer();
+						const auto span    = timer.BeginSpan(info.shader_hash, true);
+						m_fsr3_replaced =
+						    StreamlineDlss::TryEvaluateDlssSr(buffer.Handle(), out_att, in_att, {});
+						timer.EndSpan(span);
+					} else {
+						m_fsr3_replaced = false;
+					}
+					ResetBindings();
+				} else if (dlss) {
+					if (!m_fsr3_replaced) {
+						request->flags |= Pssr::kReset; // DLSS missed at least the last frame.
+					}
+					buffer.EndRendering();
+					auto&      timer = m_context.GetCommandScheduler().GetGpuTimer();
+					const auto span  = timer.BeginSpan(info.shader_hash, true);
+					m_fsr3_replaced  = RecordUpscale(buffer, *request, false);
+					timer.EndSpan(span);
+				} else {
+					m_fsr3_replaced = false;
 				}
-				buffer.EndRendering();
-				auto&      timer = m_context.GetCommandScheduler().GetGpuTimer();
-				const auto span  = timer.BeginSpan(info.shader_hash, true);
-				m_fsr3_replaced = RecordUpscale(buffer, *request, false);
-				timer.EndSpan(span);
 			} else {
 				m_fsr3_replaced = false;
 			}
 			static bool warned = false;
-			if (!m_fsr3_replaced && !std::exchange(warned, true)) {
+			if (!m_fsr3_replaced && (dlss || sl_sr) && !std::exchange(warned, true)) {
 				Log::WriteToConsoleAndLog(
 				    "WARNING: DLSS did not take the game's FSR3 pass; FSR3 runs.\n");
 			}

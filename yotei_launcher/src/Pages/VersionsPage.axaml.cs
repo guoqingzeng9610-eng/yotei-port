@@ -13,8 +13,8 @@ public partial class VersionsPage : Page
 {
     public static readonly FolderLine[] Folder =
     [
-        new("YoteiLauncher.exe", "this launcher", true), new("kyty_emulator.exe", "the emulator", true), new("assets, fsr", "their files", true), new("game_patches", "yours stay", true),
-        new("game", "your game", false), new("dlss", "downloaded", false), new("_SaveData", "your saves", false), new("_PipelineCache", "shader list", false), new("config.json", "your settings", false),
+        new("YoteiLauncher.exe", "本启动器", true), new("kyty_emulator.exe", "模拟器本体", true), new("assets, fsr", "内置组件", true), new("game_patches", "保留自定义补丁", true),
+        new("streamline", "DLSS-G 组件", false), new("game", "游戏本体", false), new("dlss", "DLSS 模型", false), new("_SaveData", "游戏存档", false), new("_PipelineCache", "着色器缓存", false), new("config.json", "个人设置", false),
     ];
     readonly AvaloniaList<VersionLine> lines = [];
     bool working;

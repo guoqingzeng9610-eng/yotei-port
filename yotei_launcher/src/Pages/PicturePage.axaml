@@ -1,24 +1,24 @@
 <ui:Page xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="using:Yotei" x:Class="Yotei.PicturePage" x:DataType="ui:Model">
   <StackPanel>
     <DockPanel>
-      <Button DockPanel.Dock="Right" Content="Suggest for this PC" VerticalAlignment="Center" Margin="20,0,0,0" Click="OnSuggest"/>
-      <TextBlock Classes="h1" Text="Picture"/>
+      <Button DockPanel.Dock="Right" Content="按本机配置推荐" VerticalAlignment="Center" Margin="20,0,0,0" Click="OnSuggest"/>
+      <TextBlock Classes="h1" Text="画面"/>
     </DockPanel>
     <TextBlock Classes="lead" Text="{Binding PcLine}" Margin="0,8,0,14"/>
 
     <Border Classes="group">
       <StackPanel>
-        <ui:Row x:Name="Output" Title="Resolution" Help="{Binding OutputHelp}" Warn="{Binding VersionWarn}" Tall="True">
+        <ui:Row x:Name="Output" Title="输出分辨率" Help="{Binding OutputHelp}" Warn="{Binding VersionWarn}" Tall="True">
           <ListBox Classes="seg" ItemsSource="{x:Static ui:PicturePage.Outputs}" ui:Pick.Value="{Binding S.Output}"/>
         </ui:Row>
-        <ui:Row x:Name="Scale" Title="Render size" Help="What the game really draws. Smaller is faster, the upscaler fills in the rest." Warn="{Binding ScaleWarn}" Tall="True">
+        <ui:Row x:Name="Scale" Title="渲染分辨率" Help="游戏实际渲染的像素尺寸。越低越快，剩余部分由超分辨率补齐。" Warn="{Binding ScaleWarn}" Tall="True">
           <ListBox Classes="seg" ItemsSource="{x:Static ui:PicturePage.Scales}" ui:Pick.Value="{Binding S.Scale}"/>
         </ui:Row>
-        <ui:Row x:Name="Upscaler" Classes="last" Title="Upscaler" Help="{Binding UpscalerHelp}" Warn="{Binding UpscalerWarn}">
+        <ui:Row x:Name="Upscaler" Classes="last" Title="超分辨率" Help="{Binding UpscalerHelp}" Warn="{Binding UpscalerWarn}">
           <Panel>
-            <ListBox Classes="seg" IsVisible="{Binding HasDlss}" AutomationProperties.Name="Upscaler" ItemsSource="{x:Static ui:PicturePage.Upscalers}" ui:Pick.Value="{Binding RealUpscaler}"/>
+            <ListBox Classes="seg" IsVisible="{Binding HasDlss}" AutomationProperties.Name="超分辨率" ItemsSource="{x:Static ui:PicturePage.Upscalers}" ui:Pick.Value="{Binding RealUpscaler}"/>
             <StackPanel Orientation="Horizontal" Spacing="16" IsVisible="{Binding !HasDlss}">
-              <Button Classes="link" Content="Licence" FontSize="13.5" VerticalAlignment="Center" Tag="{x:Static ui:Updates.Dlss}" Click="OnLicence" AutomationProperties.Name="NVIDIA's licence"/>
+              <Button Classes="link" Content="许可协议" FontSize="13.5" VerticalAlignment="Center" Tag="{x:Static ui:Updates.Dlss}" Click="OnLicence" AutomationProperties.Name="NVIDIA 许可协议"/>
               <Button x:Name="GetDlss" Classes="ink" Content="{Binding GetDlssText}" IsEnabled="{Binding MayFetch}" Click="OnGetDlss"/>
             </StackPanel>
           </Panel>
@@ -26,55 +26,64 @@
       </StackPanel>
     </Border>
 
-    <TextBlock Classes="h2" Text="Motion"/>
+    <TextBlock Classes="h2" Text="流畅度与帧生成"/>
     <Border Classes="group">
       <StackPanel>
-        <ui:Row x:Name="Fps" Title="Frame rate limit" Help="The game's Quality mode stops at 30. 60 lifts that." Warn="{Binding VersionWarn}" Usable="{Binding AllPatches}">
+        <ui:Row x:Name="Fps" Title="帧率上限" Help="画质模式默认锁 30 帧，选 60 可解锁至 60 帧。" Warn="{Binding VersionWarn}" Usable="{Binding AllPatches}">
           <ListBox Classes="seg" ItemsSource="{x:Static ui:PicturePage.Limits}" ui:Pick.Value="{Binding S.Fps}"/>
         </ui:Row>
-        <ui:Row x:Name="FrameGen" Title="Frame generation" Help="{Binding FrameGenHelp}" Warn="{Binding FrameGenWarn}">
+        <ui:Row x:Name="DlssFrameGen" Title="NVIDIA DLSS 帧生成 (RTX 40/50)" Help="{Binding DlssFgHelp}" Warn="{Binding DlssFgWarn}">
+          <CheckBox AutomationProperties.Name="NVIDIA DLSS 帧生成" IsChecked="{Binding RealDlssFrameGen}" IsEnabled="{Binding HasStreamline}"/>
+        </ui:Row>
+        <ui:Row x:Name="DlssFrameGenMult" Title="DLSS 帧生成倍率" Help="RTX 40 系最高支持 2×，RTX 50 系支持 3×/4× 多帧生成。" Usable="{Binding DlssGenerates}">
+          <ListBox Classes="seg" ItemsSource="{x:Static ui:PicturePage.DlssMults}" ui:Pick.Value="{Binding S.DlssFrameGenMult}"/>
+        </ui:Row>
+        <ui:Row x:Name="FrameGen" Title="AMD FSR 3.1.6 帧生成" Help="{Binding FrameGenHelp}" Warn="{Binding FrameGenWarn}">
           <Panel>
-            <CheckBox IsVisible="{Binding HasFsr}" AutomationProperties.Name="Frame generation" IsChecked="{Binding RealFrameGen}"/>
+            <CheckBox IsVisible="{Binding HasFsr}" AutomationProperties.Name="AMD FSR 帧生成" IsChecked="{Binding RealFrameGen}"/>
             <StackPanel Orientation="Horizontal" Spacing="16" IsVisible="{Binding !HasFsr}">
-              <Button Classes="link" Content="Licence" FontSize="13.5" VerticalAlignment="Center" Tag="{x:Static ui:Updates.Fsr}" Click="OnLicence" AutomationProperties.Name="AMD's licence"/>
+              <Button Classes="link" Content="许可协议" FontSize="13.5" VerticalAlignment="Center" Tag="{x:Static ui:Updates.Fsr}" Click="OnLicence" AutomationProperties.Name="AMD 许可协议"/>
               <Button x:Name="GetFsr" Classes="ink" Content="{Binding GetFsrText}" IsEnabled="{Binding MayFetch}" Click="OnGetFsr"/>
             </StackPanel>
           </Panel>
         </ui:Row>
-        <ui:Row x:Name="FrameGenMax" Title="How many" Help="Generated frames for every 100 real ones, at most." Usable="{Binding Generates}">
-          <ui:Slide Minimum="1" Maximum="100" Unit=" %" Value="{Binding S.FrameGenMax}" AutomationProperties.Name="Generated frames for every 100 real ones"/>
+        <ui:Row x:Name="FrameGenMax" Title="AMD 补帧比例" Help="每 100 帧真实画面最多插入的生成帧数量。" Usable="{Binding Generates}">
+          <ui:Slide Minimum="1" Maximum="100" Unit=" %" Value="{Binding S.FrameGenMax}" AutomationProperties.Name="AMD 补帧比例"/>
         </ui:Row>
-        <ui:Row x:Name="PresentMode" Classes="last" Title="Screen sync" Help="Mailbox: no tearing, low delay. Fifo: classic V-Sync. Immediate: lowest delay, can tear.">
+        <ui:Row x:Name="FixMotionVectors" Title="修复跑动画面扭曲 (KYTY_IMAGE_FILLS=3)" Help="按主机方式清空运动矢量缓冲，彻底消除跑动时的果冻扭曲感（强烈建议开启）。">
+          <CheckBox IsChecked="{Binding S.FixMotionVectors}"/>
+        </ui:Row>
+        <ui:Row x:Name="PresentMode" Classes="last" Title="画面同步" Help="Mailbox：无撕裂低延迟（推荐）；Fifo：传统垂直同步；Immediate：最低延迟但可能撕裂。">
           <ComboBox ItemsSource="{x:Static ui:PicturePage.Syncs}" ui:Pick.Value="{Binding S.PresentMode}"/>
         </ui:Row>
       </StackPanel>
     </Border>
 
-    <TextBlock Classes="h2" Text="Detail"/>
+    <TextBlock Classes="h2" Text="画质细节"/>
     <Border Classes="group">
       <StackPanel>
-        <ui:Row x:Name="RayTracing" Title="Ray tracing on the card" Help="Uses the ray tracing units of your graphics card.">
+        <ui:Row x:Name="RayTracing" Title="硬件光线追踪" Help="调用显卡光追核心。目前负载较重，想提帧建议关闭。">
           <CheckBox IsChecked="{Binding S.RayTracing}"/>
         </ui:Row>
-        <ui:Row x:Name="Detail" Title="World detail" Help="Lower means simpler models in the distance and fewer shadows." Warn="{Binding VersionWarn}" Usable="{Binding AllPatches}">
+        <ui:Row x:Name="Detail" Title="世界细节" Help="调低可减少远景模型复杂度与阴影层数，显著提升帧率。" Warn="{Binding VersionWarn}" Usable="{Binding AllPatches}">
           <ListBox Classes="seg" ItemsSource="{x:Static ui:PicturePage.Details}" ui:Pick.Value="{Binding S.Detail}"/>
         </ui:Row>
-        <ui:Row x:Name="TextureSkip" Classes="last" Title="Texture sharpness" Help="Leaving out the finest level saves a lot of video memory. For 8 GB cards, stay at Sharp.">
+        <ui:Row x:Name="TextureSkip" Classes="last" Title="贴图清晰度" Help="跳过最高级贴图可节省大量显存。12 GB 及以下显卡建议设为“清晰（标准）”。">
           <ComboBox ItemsSource="{x:Static ui:PicturePage.Textures}" ui:Pick.Value="{Binding S.TextureSkip}"/>
         </ui:Row>
       </StackPanel>
     </Border>
 
-    <TextBlock Classes="h2" Text="Window"/>
+    <TextBlock Classes="h2" Text="窗口"/>
     <Border Classes="group">
       <StackPanel>
-        <ui:Row x:Name="Fullscreen" Title="Full screen" Help="F11 switches while you play. Better not minimize the game: the picture can stay black until the next start.">
+        <ui:Row x:Name="Fullscreen" Title="无边框全屏" Help="游玩中可按 F11 切换。尽量不要最小化游戏窗口，否则可能黑屏。">
           <CheckBox IsChecked="{Binding S.Fullscreen}"/>
         </ui:Row>
-        <ui:Row x:Name="Hdr" Title="HDR" Help="Only for a screen with HDR turned on in Windows.">
+        <ui:Row x:Name="Hdr" Title="HDR" Help="仅在 Windows 已开启 HDR 的显示器上使用。">
           <CheckBox IsChecked="{Binding S.Hdr}"/>
         </ui:Row>
-        <ui:Row x:Name="Stretch" Classes="last" Title="Fill the window" Help="Stretches the picture when the shapes do not match.">
+        <ui:Row x:Name="Stretch" Classes="last" Title="拉伸铺满窗口" Help="画面与窗口比例不一致时强制拉伸。">
           <CheckBox IsChecked="{Binding S.Stretch}"/>
         </ui:Row>
       </StackPanel>
@@ -90,7 +99,7 @@
         <Border Height="1" Background="{DynamicResource Line}" Margin="0,20,0,16"/>
         <TextBlock Text="{Binding FramesText}" FontWeight="Bold" FontSize="16" TextWrapping="Wrap"/>
         <TextBlock Classes="soft" Text="{Binding FramesNote}" Margin="0,4,0,12"/>
-        <ui:FrameStrip Share="{Binding MadeShare}" AutomationProperties.Name="Real and generated frames" AutomationProperties.ControlTypeOverride="Image"/>
+        <ui:FrameStrip Share="{Binding MadeShare}" AutomationProperties.Name="真实帧与生成帧比例" AutomationProperties.ControlTypeOverride="Image"/>
       </StackPanel>
     </ScrollViewer>
   </ui:Page.Stage>

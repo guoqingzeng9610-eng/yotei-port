@@ -22,11 +22,11 @@ public sealed class KitState(Kit kit, string from)
     /// Reads the disk.
     public void Read(string root) { have = Updates.Have(root, Kit); newest = News != null && Updates.IsNewest(root, Kit, News); }
     public bool Wanted => !newest;
-    public string Do => newest ? "Installed" : have == null ? "Download" : "Update";
+    public string Do => newest ? "已安装" : have == null ? "下载" : "更新";
     public string Help(string own)
     {
-        var state = have == null ? "Not installed." : newest ? $"Installed: {have}, the newest." : $"Installed: {have}." + (News == null ? "" : Kit.TagIsVersion ? $" {News.Tag.TrimStart('v')} is available." : " A newer one is available.");
-        return from + "\n" + state + (Fault == null ? "" : "\n" + Fault) + (own == "" ? "" : $"\nYou play with your own in {own}. It stays as it is, and this one is not used.");
+        var state = have == null ? "未安装。" : newest ? $"已安装：{have}（最新）。" : $"已安装：{have}。" + (News == null ? "" : Kit.TagIsVersion ? $" 可更新至 {News.Tag.TrimStart('v')}。" : " 有新版本可用。");
+        return from + "\n" + state + (Fault == null ? "" : "\n" + Fault) + (own == "" ? "" : $"\n当前使用自定义目录：{own}。");
     }
 }
 
@@ -41,7 +41,7 @@ public sealed partial class Model
     string jobName = "";
     long jobDone, jobSize;
     bool unpacking;
-    readonly KitState dlss = new(Updates.Dlss, "Comes from NVIDIA, under NVIDIA's licence."), fsr = new(Updates.Fsr, "Comes from AMD, under AMD's licence.");
+    readonly KitState dlss = new(Updates.Dlss, "来自 NVIDIA，受 NVIDIA 许可协议约束。"), fsr = new(Updates.Fsr, "来自 AMD，受 AMD 许可协议约束。");
 
     public bool Checking { get; private set; }
     public bool MayCheck => !Checking && job == null;
@@ -50,12 +50,12 @@ public sealed partial class Model
     public string? JobFault { get; private set; }
 
     // ---- what the page shows ----
-    public string VersionHead => present == null ? "No emulator here yet" : $"You have {present}";
-    public string VersionNews => Checking ? "Asking GitHub"
-        : quiet ?? (releases == null ? "Not looked for new versions yet."
-        : releases.Length == 0 ? "Nothing published yet."
-        : Newer is { } n ? $"Version {n.Number} is out."
-        : "You have the newest version.");
+    public string VersionHead => present == null ? "尚未安装模拟器" : $"当前版本 {present}";
+    public string VersionNews => Checking ? "正在连接 GitHub 检查更新…"
+        : quiet ?? (releases == null ? "尚未检查更新。"
+        : releases.Length == 0 ? "暂无发布版本。"
+        : Newer is { } n ? $"发现新版本 {n.Number}。"
+        : "当前已是最新版本。");
     Release? Newer => releases?.FirstOrDefault(r => !r.Pre && (present == null || r.Number > present));
 
     public VersionLine[] VersionLines
@@ -64,14 +64,14 @@ public sealed partial class Model
         {
             var used = Exe?.Name;
             var lines = new List<(Version Number, VersionLine Line)>();
-            string Day(Release? r) => r == null ? "" : r.Date.ToLocalTime().ToString("d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture) + ". ";
-            VersionLine Here(string name, Release? r, string place, string exe) => new(name, r?.Pre == true, Day(r) + place, used == exe ? "In use" : "Play with it", used != exe && job == null, r, exe);
+            string Day(Release? r) => r == null ? "" : r.Date.ToLocalTime().ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + " · ";
+            VersionLine Here(string name, Release? r, string place, string exe) => new(name, r?.Pre == true, Day(r) + place, used == exe ? "使用中" : "切换使用", used != exe && job == null, r, exe);
             foreach (var r in releases ?? [])
                 if (r.Number != present && !(kept.Contains(r.Number.ToString()) && r.Number < present))
-                    lines.Add((r.Number, new(r.Number.ToString(), r.Pre, Day(r) + SaveLine.Megabytes(r.Package.Size), present == null ? "Install" : r.Number > present ? "Update" : "Install beside", job == null && Still, r, null)));
-            if (present != null) lines.Add((present, Here(present.ToString(), releases?.FirstOrDefault(r => r.Number == present), "In the launcher's folder.", Updates.EmulatorExe)));
+                    lines.Add((r.Number, new(r.Number.ToString(), r.Pre, Day(r) + SaveLine.Megabytes(r.Package.Size), present == null ? "安装" : r.Number > present ? "更新" : "并行安装", job == null && Still, r, null)));
+            if (present != null) lines.Add((present, Here(present.ToString(), releases?.FirstOrDefault(r => r.Number == present), "位于启动器目录。", Updates.EmulatorExe)));
             foreach (var name in kept)
-                lines.Add((Version.TryParse(name.Split('_')[0], out var v) ? v : new(), Here(name, releases?.FirstOrDefault(r => r.Number.ToString() == name), $"In versions/{name}.", $"versions/{name}/{Updates.EmulatorExe}")));
+                lines.Add((Version.TryParse(name.Split('_')[0], out var v) ? v : new(), Here(name, releases?.FirstOrDefault(r => r.Number.ToString() == name), $"位于 versions/{name}。", $"versions/{name}/{Updates.EmulatorExe}")));
             return lines.OrderByDescending(l => l.Number).Select(l => l.Line).ToArray();
         }
     }
@@ -85,11 +85,11 @@ public sealed partial class Model
     public string FsrDo => fsr.Do;
     public bool FsrWanted => fsr.Wanted && job == null && Still;
     public bool MayFetch => job == null && Still;
-    public string PatchHelp => "The newest from yotei-port. A file you changed or added is never replaced.";
+    public string PatchHelp => "来自 yotei-port 的最新补丁。不会覆盖你自行修改或添加的文件。";
 
     public bool HasJob => job != null;
     public bool JobStopping => job?.IsCancellationRequested == true;
-    public string JobText => JobStopping ? "Cancelling" : unpacking ? $"{jobName}: unpacking and checking" : jobSize == 0 ? jobName : $"{jobName}: {Interlocked.Read(ref jobDone) >> 20} of {jobSize >> 20} MB";
+    public string JobText => JobStopping ? "正在取消" : unpacking ? $"{jobName}：正在解压校验" : jobSize == 0 ? jobName : $"{jobName}：{Interlocked.Read(ref jobDone) >> 20} / {jobSize >> 20} MB";
     public double JobPart => jobSize == 0 || unpacking ? 0 : 100.0 * Interlocked.Read(ref jobDone) / jobSize;
     public bool JobVague => job != null && (jobSize == 0 || unpacking);
 
@@ -102,15 +102,15 @@ public sealed partial class Model
             if (await Task.Run(() => Updates.Finish(Root)))
             {
                 NeedsRestart = true;
-                Toast("The update that was cut off is finished now.");
+                Toast("之前中断的更新现已完成。");
                 await Look();
             }
         }
-        catch (Exception e) { Toast("An update was cut off and could not be finished: " + e.Message); }
+        catch (Exception e) { Toast("上次中断的更新未能完成：" + e.Message); }
         await ReadVersions();
         if (!S.CheckUpdates) return;
         await Check();
-        if (Newer is { } n && Game.Kind != GameKind.Running) Toast($"Version {n.Number} is out.", "Show", () => Go("versions"));
+        if (Newer is { } n && Game.Kind != GameKind.Running) Toast($"发现新版本 {n.Number}。", "查看", () => Go("versions"));
     }
 
     /// What lies in root now.
@@ -154,7 +154,7 @@ public sealed partial class Model
         beat.Start();
         string? said = null;
         try { said = await Task.Run(() => work(stop.Token)); }
-        catch (OperationCanceledException) { said = "Cancelled. Nothing was changed."; }
+        catch (OperationCanceledException) { said = "已取消，未做任何更改。"; }
         catch (Offline e) { said = quiet = e.Message; }
         catch (Exception e) { said = JobFault = e.Message; }
         beat.Stop();
@@ -171,11 +171,11 @@ public sealed partial class Model
     public Task Install(Release r)
     {
         var into = present == null || r.Number > present;
-        return Job("Version " + r.Number, r.Package.Size, async stop =>
+        return Job("版本 " + r.Number, r.Package.Size, async stop =>
         {
             await Updates.Install(Root, r, into, Count, () => unpacking = true, stop);
             if (into) NeedsRestart = true;
-            return into ? $"Version {r.Number} is in place." : $"Version {r.Number} is ready to play with.";
+            return into ? $"版本 {r.Number} 已安装就绪。" : $"版本 {r.Number} 已并行安装。";
         });
     }
 
@@ -185,16 +185,16 @@ public sealed partial class Model
     {
         if (kit.News == null) await Learn(kit, stop);
         if (kit.News is not { } news) throw new InvalidDataException(kit.Fault);
-        if (Updates.IsNewest(Root, kit.Kit, news)) return $"You have the newest {kit.Kit.Name}.";
+        if (Updates.IsNewest(Root, kit.Kit, news)) return $"{kit.Kit.Name} 已是最新版本。";
         jobSize = news.Files.Sum(f => f.Size);
         await Updates.Install(Root, kit.Kit, news, Count, stop);
-        return $"{kit.Kit.Name} is in the folder {kit.Kit.Folder}." + (own ? " You still play with your own." : "");
+        return $"{kit.Kit.Name} 已下载至 {kit.Kit.Folder} 目录。" + (own ? " 当前仍使用你自定义的目录。" : "");
     });
 
     // The same from the Picture page: asked for there, so it is used at once.
-    string Getting(KitState kit, string text) => job == null ? text : jobName == kit.Kit.Name ? jobSize == 0 ? "Downloading" : $"{Interlocked.Read(ref jobDone) >> 20} of {jobSize >> 20} MB" : text;
-    public string GetDlssText => Getting(dlss, "Download DLSS");
-    public string GetFsrText => Getting(fsr, "Download");
+    string Getting(KitState kit, string text) => job == null ? text : jobName == kit.Kit.Name ? jobSize == 0 ? "下载中…" : $"{Interlocked.Read(ref jobDone) >> 20} / {jobSize >> 20} MB" : text;
+    public string GetDlssText => Getting(dlss, "下载 DLSS");
+    public string GetFsrText => Getting(fsr, "下载");
     public async Task GetDlss()
     {
         await FetchDlss();
@@ -210,11 +210,11 @@ public sealed partial class Model
 
     public Task Browse(string address) => Try(() => { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(address) { UseShellExecute = true })?.Dispose(); return Task.CompletedTask; });
 
-    public Task FetchPatches() => Job("Game patches", 0, async stop =>
+    public Task FetchPatches() => Job("游戏补丁", 0, async stop =>
     {
         var (added, changed, beside) = await Updates.FetchPatches(Root, stop);
-        return added + changed + beside == 0 ? "You have all game patches."
-            : $"Game patches: {added} new, {changed} changed." + (beside == 0 ? "" : $" {beside} beside a file of yours, with .new in the name.");
+        return added + changed + beside == 0 ? "游戏补丁已是最新。"
+            : $"游戏补丁：新增 {added} 个，更新 {changed} 个。" + (beside == 0 ? "" : $" 另有 {beside} 个保留为 .new 文件以免覆盖你的修改。");
     });
 
     /// A second launcher only wakes the first, so the new one starts when this one is gone.

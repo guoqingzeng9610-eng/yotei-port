@@ -1,194 +1,194 @@
 <ui:Page xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="using:Yotei" x:Class="Yotei.SystemPage" x:DataType="ui:Model">
   <StackPanel>
-    <TextBlock Classes="h1" Text="System" Margin="0,-4,0,14"/>
+    <TextBlock Classes="h1" Text="系统" Margin="0,-4,0,14"/>
     <Border Classes="group">
       <StackPanel>
-        <ui:Row x:Name="EmulatorDir" Title="Folder" Help="{Binding EmulatorPlace}" Warn="{Binding EmulatorMissing}">
-          <Button Content="Open" Click="OnFolder" AutomationProperties.Name="Open the folder"/>
+        <ui:Row x:Name="EmulatorDir" Title="主目录" Help="{Binding EmulatorPlace}" Warn="{Binding EmulatorMissing}">
+          <Button Content="打开" Click="OnFolder" AutomationProperties.Name="打开主目录"/>
         </ui:Row>
-        <ui:Row x:Name="EmulatorExe" Title="Emulator version" Help="{Binding VersionHelp}">
-          <ComboBox x:Name="Versions" PlaceholderText="Always the newest" MaxWidth="360" ui:Pick.Value="{Binding S.EmulatorExe}"/>
+        <ui:Row x:Name="EmulatorExe" Title="模拟器版本" Help="{Binding VersionHelp}">
+          <ComboBox x:Name="Versions" PlaceholderText="始终使用最新" MaxWidth="360" ui:Pick.Value="{Binding S.EmulatorExe}"/>
         </ui:Row>
-        <ui:Row x:Name="GameDir" Title="Game" Help="{Binding GamePlace}" Warn="{Binding GameMissing}">
+        <ui:Row x:Name="GameDir" Title="游戏本体" Help="{Binding GamePlace}" Warn="{Binding GameMissing}">
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Content="Automatic" Tag="gameDir" IsVisible="{Binding S.GameDir, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Click="OnAutomatic" AutomationProperties.Name="Find the game automatically"/>
-            <Button Content="Choose" Tag="gameDir" Click="OnChoose" AutomationProperties.Name="Choose the game"/>
+            <Button Content="自动查找" Tag="gameDir" IsVisible="{Binding S.GameDir, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Click="OnAutomatic" AutomationProperties.Name="自动查找游戏"/>
+            <Button Content="选择" Tag="gameDir" Click="OnChoose" AutomationProperties.Name="选择游戏目录"/>
           </StackPanel>
         </ui:Row>
-        <ui:Row x:Name="UpdateDir" Title="Game update" Help="{Binding UpdatePlace}" Warn="{Binding UpdateMissing}">
+        <ui:Row x:Name="UpdateDir" Title="游戏升级补丁" Help="{Binding UpdatePlace}" Warn="{Binding UpdateMissing}">
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Content="None" Tag="updateDir" IsVisible="{Binding S.UpdateDir, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Click="OnAutomatic" AutomationProperties.Name="Play without the update"/>
-            <Button Content="Choose" Tag="updateDir" Click="OnChoose" AutomationProperties.Name="Choose the folder of the update"/>
+            <Button Content="无" Tag="updateDir" IsVisible="{Binding S.UpdateDir, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Click="OnAutomatic" AutomationProperties.Name="不使用升级补丁"/>
+            <Button Content="选择" Tag="updateDir" Click="OnChoose" AutomationProperties.Name="选择升级补丁目录"/>
           </StackPanel>
         </ui:Row>
-        <ui:Row x:Name="DlssDir" Title="DLSS" Help="{Binding DlssPlace}" Warn="{Binding DlssMissing}">
+        <ui:Row x:Name="DlssDir" Title="DLSS 目录" Help="{Binding DlssPlace}" Warn="{Binding DlssMissing}">
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Content="Automatic" Tag="dlssDir" IsVisible="{Binding S.DlssDir, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Click="OnAutomatic" AutomationProperties.Name="Find the DLSS file automatically"/>
-            <Button Content="Choose" Tag="dlssDir" Click="OnChoose" AutomationProperties.Name="Choose the DLSS file"/>
+            <Button Content="自动查找" Tag="dlssDir" IsVisible="{Binding S.DlssDir, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Click="OnAutomatic" AutomationProperties.Name="自动查找 DLSS 文件"/>
+            <Button Content="选择" Tag="dlssDir" Click="OnChoose" AutomationProperties.Name="选择 DLSS 目录"/>
           </StackPanel>
         </ui:Row>
-        <ui:Row x:Name="FsrDir" Classes="last" Title="Frame generation" Help="{Binding FsrPlace}" Warn="{Binding FsrMissing}">
+        <ui:Row x:Name="FsrDir" Classes="last" Title="AMD 补帧目录" Help="{Binding FsrPlace}" Warn="{Binding FsrMissing}">
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Content="Automatic" Tag="fsrDir" IsVisible="{Binding S.FsrDir, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Click="OnAutomatic" AutomationProperties.Name="Find the FidelityFX files automatically"/>
-            <Button Content="Choose" Tag="fsrDir" Click="OnChoose" AutomationProperties.Name="Choose the FidelityFX files"/>
+            <Button Content="自动查找" Tag="fsrDir" IsVisible="{Binding S.FsrDir, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Click="OnAutomatic" AutomationProperties.Name="自动查找 FidelityFX 文件"/>
+            <Button Content="选择" Tag="fsrDir" Click="OnChoose" AutomationProperties.Name="选择 FidelityFX 目录"/>
           </StackPanel>
         </ui:Row>
       </StackPanel>
     </Border>
 
-    <TextBlock Classes="h2" Text="Loading"/>
+    <TextBlock Classes="h2" Text="加载与着色器"/>
     <Border Classes="group">
       <StackPanel>
-        <ui:Row x:Name="Compile" Title="While new effects are prepared" Help="New places need work from your processor. Holding the game avoids missing objects.">
+        <ui:Row x:Name="Compile" Title="编译新着色器时" Help="进入新区域需要 CPU 编译着色器。自动暂停可避免模型缺失。">
           <ComboBox ItemsSource="{x:Static ui:SystemPage.Holds}" ui:Pick.Value="{Binding S.Compile}"/>
         </ui:Row>
         <Border x:Name="PauseValues" IsVisible="{Binding HoldsForBig}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
           <!-- They belong to the choice above. -->
           <StackPanel Margin="24,0,0,0">
-            <ui:Row x:Name="WaitWords" Title="Hold for one effect from this size" Help="Smaller ones are prepared while you play. A smaller number holds more often.&#x0a;waitWords, in words of shader code">
+            <ui:Row x:Name="WaitWords" Title="单个着色器暂停阈值" Help="小于此值在后台编译，数值越小暂停越频繁。&#x0a;waitWords（SPIR-V 词数）">
               <ui:Slide Minimum="0" Maximum="1000000" Step="5000" Value="{Binding S.WaitWords}"/>
             </ui:Row>
-            <ui:Row x:Name="SumWords" Title="Hold for several from this size together" Help="Many small ones at once take long too.&#x0a;sumWords, in words of shader code">
+            <ui:Row x:Name="SumWords" Title="并发编译暂停总阈值" Help="多个小着色器同时编译时的暂停阈值。&#x0a;sumWords（SPIR-V 词数）">
               <ui:Slide Minimum="0" Maximum="1000000" Step="10000" Value="{Binding S.SumWords}"/>
             </ui:Row>
-            <ui:Row x:Name="LeaveOutDraws" Title="Let objects appear a moment later" Help="Instead of making the game wait for each of them.&#x0a;leaveOutDraws">
+            <ui:Row x:Name="LeaveOutDraws" Title="允许物体延迟显示" Help="不必每个物体都卡住等编译完成。&#x0a;leaveOutDraws">
               <CheckBox IsChecked="{Binding S.LeaveOutDraws}"/>
             </ui:Row>
-            <ui:Row x:Name="DrawWords" Title="Only objects up to this size" Help="The game waits for larger ones.&#x0a;drawWords, in words of shader code" Usable="{Binding S.LeaveOutDraws}">
+            <ui:Row x:Name="DrawWords" Title="允许跳过的绘制上限" Help="超过此大小的着色器仍会暂停等待。&#x0a;drawWords（SPIR-V 词数）" Usable="{Binding S.LeaveOutDraws}">
               <ui:Slide Minimum="0" Maximum="1000000" Step="5000" Value="{Binding S.DrawWords}"/>
             </ui:Row>
-            <ui:Row x:Name="SkipNonPausing" Title="Also when the wait would be short" Help="Fewer small stutters, but more objects appear late.&#x0a;skipNonPausing" Usable="{Binding S.LeaveOutDraws}">
+            <ui:Row x:Name="SkipNonPausing" Title="短等待绘制也先跳过" Help="减少小卡顿，但更多物体会晚几帧出现。&#x0a;skipNonPausing" Usable="{Binding S.LeaveOutDraws}">
               <CheckBox IsChecked="{Binding S.SkipNonPausing}"/>
             </ui:Row>
-            <ui:Row x:Name="PauseReset" Classes="last" Title="{Binding PauseTitle}" Help="The standard ones come with this launcher." Usable="{Binding PauseChanged}">
-              <Button Content="Back to standard" Click="OnPauseReset" AutomationProperties.Name="Back to the standard values"/>
+            <ui:Row x:Name="PauseReset" Classes="last" Title="{Binding PauseTitle}" Help="恢复启动器默认阈值。" Usable="{Binding PauseChanged}">
+              <Button Content="恢复默认" Click="OnPauseReset" AutomationProperties.Name="恢复默认阈值"/>
             </ui:Row>
           </StackPanel>
         </Border>
-        <ui:Row x:Name="ShaderThreads" Title="Processor threads for it" Help="{Binding ThreadsHelp}">
+        <ui:Row x:Name="ShaderThreads" Title="着色器编译线程数" Help="{Binding ThreadsHelp}">
           <ui:Slide x:Name="Threads" Minimum="1" Value="{Binding S.ShaderThreads}"/>
         </ui:Row>
-        <ui:Row x:Name="SkipIntro" Classes="last" Title="Skip logos at the start">
+        <ui:Row x:Name="SkipIntro" Classes="last" Title="跳过开场标志与提示">
           <CheckBox IsChecked="{Binding S.SkipIntro}"/>
         </ui:Row>
       </StackPanel>
     </Border>
 
-    <TextBlock Classes="h2" Text="Game"/>
+    <TextBlock Classes="h2" Text="游戏设置"/>
     <Border Classes="group">
       <StackPanel>
-        <ui:Row x:Name="Language" Title="Console language">
+        <ui:Row x:Name="Language" Title="主机系统语言">
           <ComboBox ItemsSource="{x:Static ui:SystemPage.Languages}" ui:Pick.Value="{Binding S.Language}"/>
         </ui:Row>
-        <ui:Row x:Name="Audio" Title="Sound output">
+        <ui:Row x:Name="Audio" Title="音频输出设备">
           <ComboBox ItemsSource="{x:Static ui:SystemPage.Outputs}" ui:Pick.Value="{Binding S.Audio}"/>
         </ui:Row>
-        <ui:Row x:Name="Audio3d" Title="3D audio">
+        <ui:Row x:Name="Audio3d" Title="3D 音效">
           <CheckBox IsChecked="{Binding S.Audio3d}"/>
         </ui:Row>
-        <ui:Row x:Name="TrophyNotice" Title="Message for a new trophy">
+        <ui:Row x:Name="TrophyNotice" Title="解锁奖杯弹窗提醒">
           <CheckBox IsChecked="{Binding S.TrophyNotice}"/>
         </ui:Row>
-        <ui:Row x:Name="TrophySeconds" Classes="last" Title="Message time" Usable="{Binding S.TrophyNotice}">
-          <ui:Slide Minimum="5" Maximum="10" Unit=" s" Value="{Binding S.TrophySeconds}"/>
+        <ui:Row x:Name="TrophySeconds" Classes="last" Title="弹窗显示时长" Usable="{Binding S.TrophyNotice}">
+          <ui:Slide Minimum="5" Maximum="10" Unit=" 秒" Value="{Binding S.TrophySeconds}"/>
         </ui:Row>
       </StackPanel>
     </Border>
 
-    <TextBlock Classes="h2" Text="Game patches"/>
-    <TextBlock Classes="lead" Text="Extra changes to the game, from the folder game_patches. They count from the next start. Resolution, render size, frame limit and world detail are set under Picture, so files for those are not listed." Margin="0,0,0,4"/>
+    <TextBlock Classes="h2" Text="扩展游戏补丁"/>
+    <TextBlock Classes="lead" Text="读取自 game_patches 目录，下次启动生效。分辨率、帧率与世界细节已在“画面”页配置，此处不重复列出。" Margin="0,0,0,4"/>
     <Border Classes="group"><StackPanel x:Name="PatchRows"/></Border>
 
-    <TextBlock Classes="h2" Text="Technical"/>
+    <TextBlock Classes="h2" Text="技术选项"/>
     <Border Classes="group">
       <StackPanel>
-        <ui:Row x:Name="Gpu" Title="Graphics card" Help="Order can differ from Windows. Automatic is right for most." IsVisible="{Binding AskForGpu}">
-          <ComboBox x:Name="Cards" PlaceholderText="Not found" MaxWidth="360" ui:Pick.Value="{Binding S.Gpu}"/>
+        <ui:Row x:Name="Gpu" Title="图形显卡" Help="编号顺序可能与系统不同，一般选自动即可。" IsVisible="{Binding AskForGpu}">
+          <ComboBox x:Name="Cards" PlaceholderText="未找到" MaxWidth="360" ui:Pick.Value="{Binding S.Gpu}"/>
         </ui:Row>
-        <ui:Row x:Name="Overlay" Title="Speed display" Help="F2 switches while you play.">
+        <ui:Row x:Name="Overlay" Title="性能浮窗" Help="游戏中按 F2 开关，Shift+F2 切换详情。">
           <CheckBox IsChecked="{Binding S.Overlay}"/>
         </ui:Row>
-        <ui:Row x:Name="Minimize" Title="Rest the launcher while playing" Help="Minimizes it and frees almost all of its memory until the game ends.">
+        <ui:Row x:Name="Minimize" Title="游玩时休眠启动器" Help="最小化启动器并释放几乎全部内存，直到退出游戏。">
           <CheckBox IsChecked="{Binding S.Minimize}"/>
         </ui:Row>
-        <ui:Row x:Name="Above" Title="Give the game more priority" Help="Helps only when other programs keep the processor busy.">
+        <ui:Row x:Name="Above" Title="提高游戏进程优先级" Help="仅在后台程序抢占 CPU 时有效。">
           <CheckBox IsChecked="{Binding S.Above}"/>
         </ui:Row>
-        <ui:Row x:Name="AmdCpu" Title="AMD processor fix" Help="Only if the game stops right after the start on an AMD processor.">
+        <ui:Row x:Name="AmdCpu" Title="AMD 处理器兼容补丁" Help="仅限 AMD CPU 启动秒退时开启。">
           <CheckBox IsChecked="{Binding S.AmdCpu}"/>
         </ui:Row>
-        <ui:Row x:Name="Logs" Title="Write logs" Help="Slower. For finding a fault.">
+        <ui:Row x:Name="Logs" Title="写入运行日志" Help="略微降低性能，用于排查崩溃。">
           <CheckBox IsChecked="{Binding S.Logs}"/>
         </ui:Row>
-        <ui:Row x:Name="Extra" Classes="last" Title="More options" Help="Given to the emulator as they are." Tall="True">
+        <ui:Row x:Name="Extra" Classes="last" Title="附加命令行参数" Help="原样传给模拟器。" Tall="True">
           <TextBox Text="{Binding S.Extra}"/>
         </ui:Row>
       </StackPanel>
     </Border>
 
-    <TextBlock Classes="h2" Text="Advanced"/>
+    <TextBlock Classes="h2" Text="高级选项"/>
     <Border Classes="group">
       <StackPanel>
-        <ui:Row x:Name="Advanced" Classes="last" Title="{Binding AdvancedTitle}" Help="For comparing speed and finding faults. The standard ones are right for most. They count from the next start and need emulator 0.4.0.">
+        <ui:Row x:Name="Advanced" Classes="last" Title="{Binding AdvancedTitle}" Help="用于性能调优与排障，默认项适合绝大多数玩家。下次启动生效。">
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Content="Back to standard" IsVisible="{Binding AdvancedChanged}" Click="OnAdvancedReset" AutomationProperties.Name="Advanced settings back to standard"/>
-            <Button x:Name="AdvancedButton" Content="Show" Click="OnAdvanced" AutomationProperties.Name="Show or hide the advanced settings"/>
+            <Button Content="恢复默认" IsVisible="{Binding AdvancedChanged}" Click="OnAdvancedReset" AutomationProperties.Name="恢复高级设置默认值"/>
+            <Button x:Name="AdvancedButton" Content="展开" Click="OnAdvanced" AutomationProperties.Name="展开或收起高级设置"/>
           </StackPanel>
         </ui:Row>
         <Border x:Name="AdvancedValues" IsVisible="False" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0">
           <StackPanel Margin="24,0,0,0">
-            <ui:Row x:Name="AsyncCompute" Title="Cloth beside the picture" Help="A separate queue of the card moves cloth. A little faster in our rides.&#x0a;graphics.asyncCompute">
+            <ui:Row x:Name="AsyncCompute" Title="异步计算（布料并行）" Help="使用显卡独立计算队列处理布料模拟。&#x0a;graphics.asyncCompute">
               <CheckBox IsChecked="{Binding S.AsyncCompute}"/>
             </ui:Row>
-            <ui:Row x:Name="AsyncEarlyLabels" Usable="{Binding S.AsyncCompute}" Title="Let the card wait for the cloth" Help="Instead of the emulator. Try both, off was faster in some rides.&#x0a;advanced.asyncEarlyLabels">
+            <ui:Row x:Name="AsyncEarlyLabels" Usable="{Binding S.AsyncCompute}" Title="由显卡直接等待异步计算" Help="替代模拟器等待。&#x0a;advanced.asyncEarlyLabels">
               <CheckBox IsChecked="{Binding S.AsyncEarlyLabels}"/>
             </ui:Row>
-            <ui:Row x:Name="Tessellation" Title="Tessellation" Help="Finer ground and surfaces, as on the console. Costs some speed.&#x0a;graphics.tessellation">
+            <ui:Row x:Name="Tessellation" Title="曲面细分" Help="更细腻的地面与表面，会消耗一定帧率。&#x0a;graphics.tessellation">
               <CheckBox IsChecked="{Binding S.Tessellation}"/>
             </ui:Row>
-            <ui:Row x:Name="LastParticleCount" Title="Do not wait for particle counts" Help="Particles can stop or start a few frames late.&#x0a;graphics.lastParticleCount">
+            <ui:Row x:Name="LastParticleCount" Title="跳过粒子计数回读等待" Help="粒子启停可能晚几帧。&#x0a;graphics.lastParticleCount">
               <CheckBox IsChecked="{Binding S.LastParticleCount}"/>
             </ui:Row>
-            <ui:Row x:Name="OcclusionQueries" Title="Occlusion queries" Help="Tells the game what is really hidden. Without them everything counts as visible.&#x0a;graphics.occlusionQueries">
+            <ui:Row x:Name="OcclusionQueries" Title="遮挡查询" Help="告知游戏哪些物体被遮挡；关闭可减少 GPU 回读卡顿。&#x0a;graphics.occlusionQueries">
               <CheckBox IsChecked="{Binding S.OcclusionQueries}"/>
             </ui:Row>
-            <ui:Row x:Name="UpscaleGuard" Title="Protection against a black picture" Help="Removes broken numbers before DLSS, FSR and frame generation.&#x0a;advanced.upscaleGuard">
+            <ui:Row x:Name="UpscaleGuard" Title="防黑屏保护 (UpscaleGuard)" Help="送入 DLSS/FSR 前过滤 NaN/Inf 异常值。&#x0a;advanced.upscaleGuard">
               <ComboBox ItemsSource="{x:Static ui:SystemPage.Guards}" ui:Pick.Value="{Binding S.UpscaleGuard}"/>
             </ui:Row>
-            <ui:Row x:Name="BackgroundShaders" Title="Renew effects while playing" Help="After an update of the emulator, with spare processor time.&#x0a;shaders.background">
+            <ui:Row x:Name="BackgroundShaders" Title="游玩时后台更新旧着色器" Help="更新模拟器后利用空闲 CPU 重编着色器。&#x0a;shaders.background">
               <CheckBox IsChecked="{Binding S.BackgroundShaders}"/>
             </ui:Row>
-            <ui:Row x:Name="LoadInPlace" Title="Read memory without waiting" Help="Only what the processor itself wrote.&#x0a;advanced.loadInPlace">
+            <ui:Row x:Name="LoadInPlace" Title="直接读取 CPU 写入内存" Help="无需等待显卡同步。&#x0a;advanced.loadInPlace">
               <CheckBox IsChecked="{Binding S.LoadInPlace}"/>
             </ui:Row>
-            <ui:Row x:Name="EmitterLoads" Title="Read particle data without waiting" Help="advanced.emitterLoads">
+            <ui:Row x:Name="EmitterLoads" Title="粒子发射器免等待读取" Help="advanced.emitterLoads">
               <ComboBox ItemsSource="{x:Static ui:SystemPage.Emitters}" ui:Pick.Value="{Binding S.EmitterLoads}"/>
             </ui:Row>
-            <ui:Row x:Name="FastImageClears" Title="Clear images directly" Help="Instead of loading the emptied memory.&#x0a;advanced.fastImageClears">
+            <ui:Row x:Name="FastImageClears" Title="直接清空图像" Help="advanced.fastImageClears">
               <CheckBox IsChecked="{Binding S.FastImageClears}"/>
             </ui:Row>
-            <ui:Row x:Name="NarrowImageStages" Title="Shorter waits between passes" Help="Turn it off if parts of the picture flicker.&#x0a;advanced.narrowImageStages">
+            <ui:Row x:Name="NarrowImageStages" Title="精简渲染阶段屏障" Help="若画面局部闪烁可关闭。&#x0a;advanced.narrowImageStages">
               <CheckBox IsChecked="{Binding S.NarrowImageStages}"/>
             </ui:Row>
-            <ui:Row x:Name="SkipEmptySubmits" Title="Leave out empty work for the card" Help="advanced.skipEmptySubmits">
+            <ui:Row x:Name="SkipEmptySubmits" Title="跳过空命令提交" Help="advanced.skipEmptySubmits">
               <CheckBox IsChecked="{Binding S.SkipEmptySubmits}"/>
             </ui:Row>
-            <ui:Row x:Name="RayTracingEarly" Title="Reuse still ray tracing geometry" Help="Turn it off if reflections or shadows lag behind.&#x0a;advanced.rayTracingEarly">
+            <ui:Row x:Name="RayTracingEarly" Title="复用静止光追几何体" Help="若反射或阴影滞后可关闭。&#x0a;advanced.rayTracingEarly">
               <CheckBox IsChecked="{Binding S.RayTracingEarly}"/>
             </ui:Row>
-            <ui:Row x:Name="UniformDescriptors" Title="Shorter texture access in effects" Help="A change prepares effects anew.&#x0a;advanced.uniformDescriptors">
+            <ui:Row x:Name="UniformDescriptors" Title="精简着色器纹理访问" Help="更改后需重编着色器。&#x0a;advanced.uniformDescriptors">
               <CheckBox IsChecked="{Binding S.UniformDescriptors}"/>
             </ui:Row>
-            <ui:Row x:Name="VectorLoads" Title="Shorter memory access in effects" Help="A change prepares effects anew.&#x0a;advanced.vectorLoads">
+            <ui:Row x:Name="VectorLoads" Title="精简着色器内存访问" Help="更改后需重编着色器。&#x0a;advanced.vectorLoads">
               <CheckBox IsChecked="{Binding S.VectorLoads}"/>
             </ui:Row>
-            <ui:Row x:Name="DrawSpin" Title="Helper threads stay awake for" Help="Longer reacts faster and uses more processor.&#x0a;advanced.drawSpin, in microseconds">
+            <ui:Row x:Name="DrawSpin" Title="辅助线程自旋保持时间" Help="越长响应越快但 CPU 占用越高。&#x0a;advanced.drawSpin（微秒）">
               <ui:Slide Minimum="0" Maximum="1000" Step="50" Value="{Binding S.DrawSpin}"/>
             </ui:Row>
-            <ui:Row x:Name="ProtectGapPages" Title="Join memory protection across" Help="0 has no limit.&#x0a;advanced.protectGapPages, in pages of memory">
+            <ui:Row x:Name="ProtectGapPages" Title="内存保护合并页距" Help="0 表示不限。&#x0a;advanced.protectGapPages（内存页）">
               <ui:Slide Minimum="0" Maximum="1024" Step="16" Value="{Binding S.ProtectGapPages}"/>
             </ui:Row>
-            <ui:Row x:Name="UploadGapPages" Classes="last" Title="Join uploads to the card across" Help="advanced.uploadGapPages, in pages of memory">
+            <ui:Row x:Name="UploadGapPages" Classes="last" Title="显卡上传合并页距" Help="advanced.uploadGapPages（内存页）">
               <ui:Slide Minimum="0" Maximum="256" Step="8" Value="{Binding S.UploadGapPages}"/>
             </ui:Row>
           </StackPanel>
@@ -199,13 +199,13 @@
 
   <ui:Page.Stage>
     <Grid RowDefinitions="Auto,Auto,*" MaxWidth="900" HorizontalAlignment="Stretch">
-      <TextBlock Classes="head" Text="What Play runs"/>
+      <TextBlock Classes="head" Text="实际运行配置"/>
       <TextBlock Grid.Row="1" Classes="soft" Text="{Binding CommandHelp}" Margin="0,8,0,0"/>
       <Border Grid.Row="2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="10" Margin="0,18,0,0" ClipToBounds="True">
         <DockPanel>
           <Border DockPanel.Dock="Top" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="14,8">
             <DockPanel>
-              <Button DockPanel.Dock="Right" Content="Copy" Padding="12,5" MinHeight="30" FontSize="13.5" Click="OnCopy" AutomationProperties.Name="{Binding CommandName, StringFormat=Copy {0}}"/>
+              <Button DockPanel.Dock="Right" Content="复制" Padding="12,5" MinHeight="30" FontSize="13.5" Click="OnCopy" AutomationProperties.Name="{Binding CommandName, StringFormat=复制 {0}}"/>
               <TextBlock Text="{Binding CommandName}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource Soft}" VerticalAlignment="Center"/>
             </DockPanel>
           </Border>

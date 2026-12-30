@@ -55,7 +55,7 @@ public:
 	}
 	[[nodiscard]] static bool TimesGroups() { return s_groups != nullptr; }
 	// Text for the next group, or for the open one of copies.
-	static void Describe(std::string_view text) { s_detail += text; }
+	static void Describe(std::string_view text) { Detail() += text; }
 	// An image barrier parts dispatches that could overlap otherwise.
 	static void NoteImageBarrier() { s_parted = true; }
 	// What put a barrier after the dispatches so far.
@@ -123,8 +123,8 @@ private:
 	inline static thread_local GpuTimer* s_groups  = nullptr; // While it times groups in a buffer.
 	inline static thread_local PerfDiag::ComputeBarrier s_cause = PerfDiag::ComputeBarrier::Count;
 
-	inline static thread_local bool        s_parted = false;
-	inline static thread_local std::string s_detail;
+	inline static thread_local bool s_parted = false;
+	static std::string&             Detail();
 
 	void NoteGroup();
 	void BeginGroup(uint64_t shader, uint64_t number);

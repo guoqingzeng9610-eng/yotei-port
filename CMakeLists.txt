@@ -236,7 +236,7 @@ if(TARGET OpenAL AND CLANG)
 
 	set(_kyty_openal_fix_header "${CMAKE_CURRENT_BINARY_DIR}/openal_nonblocking_fix.h")
 	file(GENERATE OUTPUT "${_kyty_openal_fix_header}" CONTENT
-		"#pragma once\n#include \"opthelpers.h\"\n#undef NONBLOCKING\n#define NONBLOCKING\n"
+		"#pragma once\n#if __has_include(\"opthelpers.h\")\n#include \"opthelpers.h\"\n#elif __has_include(\"common/opthelpers.h\")\n#include \"common/opthelpers.h\"\n#endif\n#undef NONBLOCKING\n#define NONBLOCKING\n"
 	)
 	if(KYTY_CLANG_CL)
 		target_compile_options(OpenAL PRIVATE
@@ -273,7 +273,11 @@ set(kyty_profile_names "SHELL:-mllvm -static-func-full-module-prefix=false")
 if(KYTY_ENABLE_LTO)
 	list(APPEND kyty_optimize_options -flto=thin)
 	# Every link job keeps several modules in memory.
-	target_link_options(common INTERFACE /opt:lldltojobs=4)
+	if(KYTY_CLANG_CL)
+		target_link_options(common INTERFACE /opt:lldltojobs=4)
+	else()
+		target_link_options(common INTERFACE -flto=thin -Wl,--thinlto-jobs=8)
+	endif()
 endif()
 if(KYTY_PGO_GENERATE)
 	# Value profiling would call the runtime in the fault path. Promoted counters are only stored when
@@ -287,8 +291,10 @@ if(KYTY_PGO_GENERATE)
 elseif(KYTY_PGO_PROFILE)
 	list(APPEND kyty_optimize_options "-fprofile-use=${KYTY_PGO_PROFILE}" "${kyty_profile_names}" "SHELL:-mllvm -disable-vp=true")
 endif()
-if(kyty_optimize_options AND NOT KYTY_CLANG_CL)
-	message(FATAL_ERROR "KYTY_ENABLE_LTO, KYTY_PGO_GENERATE and KYTY_PGO_PROFILE need clang-cl")
+if((KYTY_PGO_GENERATE OR KYTY_PGO_PROFILE) AND NOT KYTY_CLANG_CL)
+	message(FATAL_ERROR "KYTY_PGO_GENERATE and KYTY_PGO_PROFILE need clang-cl")
+elseif(KYTY_ENABLE_LTO AND NOT CLANG)
+	message(FATAL_ERROR "KYTY_ENABLE_LTO needs Clang")
 endif()
 target_compile_options(common PRIVATE ${kyty_optimize_options})
 if(kyty_optimize_options)
@@ -1282,6 +1288,10 @@ elseif(WIN32 OR LINUX)
 	# LINK_FLAGS is a space-delimited string: a -Map path containing spaces would
 	# be split into bogus arguments, so pass it as a discrete link option instead.
 	target_link_options(kyty_emulator PRIVATE "-Wl,-Map=${KYTY_EMULATOR_MAP_LINK_PATH}")
+	if(WIN32)
+		target_link_options(kyty_emulator PRIVATE "-municode" "-Wl,--disable-dynamicbase")
+		target_link_libraries(kyty_emulator onecore bcrypt synchronization)
+	endif()
 endif()
 
 if(LINUX)

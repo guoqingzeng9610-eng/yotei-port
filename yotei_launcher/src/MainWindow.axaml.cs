@@ -15,11 +15,11 @@ namespace Yotei;
 
 public partial class MainWindow : Window
 {
-    public const string Name_ = "Yōtei Launcher";
+    public const string Name_ = "羊蹄山之魂 启动器";
     static readonly (string Id, string Name, Func<Page> Make)[] Pages =
     [
-        ("play", "Play", () => new PlayPage()), ("picture", "Picture", () => new PicturePage()), ("controls", "Controls", () => new ControlsPage()),
-        ("trophies", "Trophies", () => new TrophiesPage()), ("saves", "Saves", () => new SavesPage()), ("versions", "Versions", () => new VersionsPage()), ("system", "System", () => new SystemPage()),
+        ("play", "开始", () => new PlayPage()), ("picture", "画面", () => new PicturePage()), ("controls", "控制", () => new ControlsPage()),
+        ("trophies", "奖杯", () => new TrophiesPage()), ("saves", "存档", () => new SavesPage()), ("versions", "版本", () => new VersionsPage()), ("system", "系统", () => new SystemPage()),
     ];
     /// Where the dark stage begins. On a wide window it takes the room that the settings do not need.
     double Split => Math.Min(0.58, 960 / Math.Max(1, ClientSize.Width));
@@ -230,17 +230,17 @@ public partial class MainWindow : Window
         if (closed) return;
         var pad = model.Pad;
         var xbox = pad?.Name == "Xbox controller";
-        ShortcutHint.Text = xbox ? "Hold Menu for shortcuts" : "Hold Options for shortcuts";
+        ShortcutHint.Text = xbox ? "按住 Menu 显示快捷键" : "按住 Options 显示快捷键";
         ShortcutHint.IsVisible = RoomForHint;
-        var hint = pad?.CanShake == true ? ShortcutHint.Text : "Open Controls";
+        var hint = pad?.CanShake == true ? ShortcutHint.Text : "打开控制设置";
         if (!Equals(ToolTip.GetTip(PadButton), hint)) ToolTip.SetTip(PadButton, hint);
-        HomeKey.Text = xbox ? "B    Home" : "Circle    Home";
-        LaunchKey.Text = xbox ? "A    Play" : "Cross    Play";
+        HomeKey.Text = xbox ? "B    返回主页" : "圆圈    返回主页";
+        LaunchKey.Text = xbox ? "A    开始游戏" : "叉键    开始游戏";
         LaunchKey.IsVisible = now == "play" && model.CanPlay;
         if (pad == null || !model.Still) shortcutsArmed = Shortcuts.IsVisible = false;
         PadDot.IsVisible = pad != null;
-        PadText.Text = pad == null ? "No controller" : pad.Battery is { } battery ? $"{battery} %{(pad.Charging ? ", charging" : "")}" : pad.Name;
-        AutomationProperties.SetName(PadButton, pad == null ? "No controller connected" : $"{pad.Name}, {PadText.Text}");
+        PadText.Text = pad == null ? "未连接手柄" : pad.Battery is { } battery ? $"{battery} %{(pad.Charging ? "，充电中" : "")}" : pad.Name;
+        AutomationProperties.SetName(PadButton, pad == null ? "未连接手柄" : $"{pad.Name}，{PadText.Text}");
         GoButton.Classes.Set("playing", model.Game.Kind == GameKind.Running);
         if (loaded) LoadIcon();
         if (loaded && page != null) LoadArt();

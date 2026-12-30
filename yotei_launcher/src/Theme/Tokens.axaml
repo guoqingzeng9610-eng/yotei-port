@@ -51,8 +51,8 @@
   <SolidColorBrush x:Key="GinkgoInk" Color="#765000"/>
 
   <!-- One folder per family: a missing letter (the ō in the body font) is looked up in the same folder first. -->
-  <FontFamily x:Key="Body">avares://YoteiLauncher/Assets/Fonts/Body#Zen Kaku Gothic New, Segoe UI</FontFamily>
-  <FontFamily x:Key="Display">avares://YoteiLauncher/Assets/Fonts/Display#Dela Gothic One, Segoe UI Black</FontFamily>
+  <FontFamily x:Key="Body">avares://YoteiLauncher/Assets/Fonts/Body#Zen Kaku Gothic New, Microsoft YaHei UI, Segoe UI</FontFamily>
+  <FontFamily x:Key="Display">avares://YoteiLauncher/Assets/Fonts/Display#Dela Gothic One, Microsoft YaHei UI, Segoe UI Black</FontFamily>
   <FontFamily x:Key="Mono">Consolas</FontFamily>
 
 </ResourceDictionary>

@@ -13,7 +13,7 @@ public sealed record SaveLine(string Name, string When, string Size)
 {
     public static string Megabytes(long bytes) => (bytes / 1048576.0).ToString("0.0", CultureInfo.InvariantCulture) + "\u00a0MB";
     public static SaveLine Of(SaveCopy c) => new(c.Name, DateTime.TryParseExact(c.Name[..Math.Min(19, c.Name.Length)], "yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var at)
-        ? at.ToString("ddd d MMMM 'at' HH:mm", CultureInfo.InvariantCulture) : c.Name, Megabytes(c.Bytes));
+        ? at.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) : c.Name, Megabytes(c.Bytes));
 }
 
 public partial class SavesPage : Page
@@ -33,7 +33,7 @@ public partial class SavesPage : Page
         foreach (var gone in lines.Except(next).ToArray()) lines.Remove(gone);
         for (var i = 0; i < next.Length; i++) if (i >= lines.Count || lines[i] != next[i]) lines.Insert(i, next[i]);
         Empty.IsVisible = copies.Length == 0;
-        Total.Text = copies.Length == 0 ? "No copies yet" : $"{copies.Length} {(copies.Length == 1 ? "copy" : "copies")}, {SaveLine.Megabytes(copies.Sum(c => c.Bytes))}";
+        Total.Text = copies.Length == 0 ? "暂无备份" : $"共 {copies.Length} 份备份，{SaveLine.Megabytes(copies.Sum(c => c.Bytes))}";
     }
 
     /// One at a time: the second click of a double click must not hit the line that moved under the pointer.
@@ -49,18 +49,18 @@ public partial class SavesPage : Page
     async void OnCopy(object? sender, RoutedEventArgs e)
     {
         var before = lines.Count;
-        await Work(x => x.Backup(), () => lines.Count > before ? "Save copied." : "The game has not saved anything yet.");
+        await Work(x => x.Backup(), () => lines.Count > before ? "已备份当前存档。" : "游戏尚未生成任何存档。");
     }
     async void OnBringBack(object? sender, RoutedEventArgs e)
     {
-        if ((sender as Control)?.DataContext is SaveLine line) await Work(x => x.Restore(line.Name), () => $"Your save from {line.When} is back.");
+        if ((sender as Control)?.DataContext is SaveLine line) await Work(x => x.Restore(line.Name), () => $"已恢复 {line.When} 的存档。");
     }
     async void OnFolder(object? sender, RoutedEventArgs e) => await M.Try(() => { M.Emulator.OpenFolder("backups"); return Task.CompletedTask; });
 }
 
 public sealed partial class Model
 {
-    public string NoCopies => "No copies yet." + (S.Backup ? " The first one is made when you press Play." : "");
+    public string NoCopies => "暂无备份。" + (S.Backup ? "点击“开始游戏”后会自动创建首份备份。" : "");
 }
 
 /// The game's picture rising out of the dark half, cut along its slanted edge.

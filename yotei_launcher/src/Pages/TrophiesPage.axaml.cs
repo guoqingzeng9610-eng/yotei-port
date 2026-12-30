@@ -11,7 +11,7 @@ namespace Yotei;
 /// One trophy in the list. A hidden one is masked until the player opens it.
 public sealed class Tile(Trophy trophy) : INotifyPropertyChanged
 {
-    static readonly Dictionary<string, (string Name, IBrush Colour)> Grades = new() { ["P"] = ("Platinum", Brush("#A9CBE6")), ["G"] = ("Gold", Brush("#E8B21C")), ["S"] = ("Silver", Brush("#C4C9CC")), ["B"] = ("Bronze", Brush("#A8673A")) };
+    static readonly Dictionary<string, (string Name, IBrush Colour)> Grades = new() { ["P"] = ("白金", Brush("#A9CBE6")), ["G"] = ("金杯", Brush("#E8B21C")), ["S"] = ("银杯", Brush("#C4C9CC")), ["B"] = ("铜杯", Brush("#A8673A")) };
     static IBrush Brush(string colour) => new SolidColorBrush(Color.Parse(colour)).ToImmutable();
     public static string GradeName(string grade) => Grades.TryGetValue(grade, out var g) ? g.Name : "";
     public static IBrush? GradeColour(string grade) => Grades.TryGetValue(grade, out var g) ? g.Colour : null;
@@ -21,8 +21,8 @@ public sealed class Tile(Trophy trophy) : INotifyPropertyChanged
     public Bitmap? Icon { get; private set; }
     public bool Chosen { get; private set; }
     public bool Masked { get; private set; } = trophy.Hidden && !trophy.Unlocked;
-    public string Name => Masked ? "Hidden trophy" : trophy.Name;
-    public string Line => GradeName(trophy.Grade) + (trophy.Unlocked ? ", unlocked" : "");
+    public string Name => Masked ? "隐藏奖杯" : trophy.Name;
+    public string Line => GradeName(trophy.Grade) + (trophy.Unlocked ? " · 已解锁" : "");
     public string Spoken => $"{Name}, {Line}";
     public IBrush? Colour => Grades.TryGetValue(trophy.Grade, out var g) ? g.Colour : null;
 
@@ -33,7 +33,7 @@ public sealed class Tile(Trophy trophy) : INotifyPropertyChanged
 
 public partial class TrophiesPage : Page
 {
-    public static readonly Choice[] Filters = [new("all", "All"), new("done", "Unlocked"), new("open", "Still to get")];
+    public static readonly Choice[] Filters = [new("all", "全部"), new("done", "已解锁"), new("open", "未解锁")];
     Tile[] tiles = [];
     Tile? chosen;
     bool left;
@@ -66,10 +66,10 @@ public partial class TrophiesPage : Page
         var (game, emulator, language) = (m.Info.GameOk ? m.Info.GameFile("sce_sys", "trophy2", "trophy00.ucp") : "", Emulator.Root, m.S.Language);
         await m.Try(async () => tiles = (await Task.Run(() => m.Trophies.Load(game, emulator, language))).Select(t => new Tile(t)).ToArray());
         if (left) return;
-        Lead.Text = tiles.Length == 0 ? "No trophy list found. It comes from your game folder." : "Kept on this PC. No PlayStation account is involved.";
-        if (tiles.Length == 0) { Count.Text = "No list loaded"; StageEmpty.IsVisible = true; return; }
+        Lead.Text = tiles.Length == 0 ? "未找到奖杯数据（需先设置游戏目录）。" : "奖杯进度保存在本机，无需连接 PlayStation 账号。";
+        if (tiles.Length == 0) { Count.Text = "未加载奖杯"; StageEmpty.IsVisible = true; return; }
         var done = tiles.Where(t => t.Trophy.Unlocked).ToArray();
-        Count.Text = $"{done.Length} of {tiles.Length}";
+        Count.Text = $"已解锁 {done.Length} / {tiles.Length}";
         progress = tiles.Length > 0 ? (double)done.Length / tiles.Length : 0;
         BarTrack.IsVisible = true;
         UpdateBar(BarTrack.Bounds.Width);
@@ -123,8 +123,8 @@ public partial class TrophiesPage : Page
         One.IsVisible = true;
         OneName.Text = t.Name;
         OneText.Text = t.Detail;
-        OneState.Text = t.Unlocked ? "Unlocked" + t.At?.ToString(" d MMMM yyyy 'at' HH:mm", CultureInfo.InvariantCulture)
-            : t.Hidden ? "The game keeps this one hidden. You chose to look." : "Not unlocked yet";
+        OneState.Text = t.Unlocked ? "已解锁于 " + t.At?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)
+            : t.Hidden ? "此为隐藏奖杯（你已手动展开查看）" : "尚未解锁";
         StatePill.Background = PaintStage(t.Unlocked ? "GoodBg" : "Raised");
         OneState.Foreground = PaintStage(t.Unlocked ? "Good" : "Soft");
         var picture = await Picture(t, 196);

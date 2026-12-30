@@ -1,4 +1,5 @@
 #include "graphics/presentation/performanceOverlay.h"
+#include "graphics/presentation/streamlineDlss.h"
 
 #include "common/debugCounters.h"
 #include "common/emulatorConfig.h"
@@ -511,6 +512,21 @@ void DrawCompact(const Snapshot& shown) {
 		return;
 	}
 	const auto& host = shown.host;
+	if (const auto dlss = StreamlineDlss::GetOverlayStats(); dlss.active || dlss.sr_active) {
+		if (dlss.sr_active) {
+			Row("DLSS Super Res", Fmt("%s (%s)", dlss.sr_mode, dlss.sr_evals > 0u ? "Active" : "Waiting"),
+			    dlss.sr_evals > 0u ? GOOD : MEDIUM);
+		}
+		if (dlss.active) {
+			const bool generating = dlss.presented_last > 1u;
+			const auto text = dlss.fg_fps > 0.1
+			                      ? Fmt("%ux  %.1f FPS (%s)", dlss.target_mult, dlss.fg_fps,
+			                            generating ? "Active" : "Waiting")
+			                      : Fmt("%ux (%s)", dlss.target_mult,
+			                            generating ? "Active" : "Waiting");
+			Row("DLSS Frame Gen", text, generating ? GOOD : MEDIUM);
+		}
+	}
 	if (shown.max_frame_ms > 0.0) {
 		Row("Worst frame", Fmt("%.1f ms", shown.max_frame_ms), FrameTimeColor(shown.max_frame_ms));
 	}
@@ -873,7 +889,12 @@ float DrawPerformanceOverlay(const GraphicContext& graphics, vk::Extent2D extent
 	ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {8.0f * scale, 2.0f * scale});
 	ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, {4.0f * scale, 1.0f * scale});
 	if (ImGui::Begin("##kyty_performance_overlay", nullptr, FLAGS)) {
-		if (shown.fps > 0.0 && Config::FrameGenerationEnabled()) {
+		const auto dlss_header = StreamlineDlss::GetOverlayStats();
+		if (shown.fps > 0.0 && dlss_header.active && dlss_header.fg_fps > 0.1) {
+			ImGui::TextColored(Color(FrameTimeColor(1000.0 / dlss_header.fg_fps)),
+			                   "%.1f FPS real, %.1f shown   %.1f ms", shown.fps,
+			                   dlss_header.fg_fps, shown.frame_ms);
+		} else if (shown.fps > 0.0 && Config::FrameGenerationEnabled()) {
 			ImGui::TextColored(Color(FrameTimeColor(shown.frame_ms)),
 			                   "%.1f FPS real, %.1f shown   %.1f ms", shown.fps,
 			                   shown.fps + shown.generated_fps, shown.frame_ms);

@@ -18,6 +18,7 @@
 #include "graphics/presentation/openxrHeadset.h"
 #include "graphics/presentation/performanceOverlay.h"
 #include "graphics/presentation/presenter.h"
+#include "graphics/presentation/streamlineDlss.h"
 #include "graphics/presentation/systemOverlay.h"
 #include "graphics/presentation/videoOut.h"
 #include "graphics/presentation/window/windowInternal.h"
@@ -970,6 +971,19 @@ void Swapchain::RecordPresentCommands(CommandBuffer& command, Presenter::Frame* 
 		                           vk::DependencyFlagBits::eByRegion, 0, nullptr, 0, nullptr, 1,
 		                           &to_present);
 	}
+	if (StreamlineDlss::FgActive()) {
+		StreamlineDlss::SceneAttachment hudless {};
+		hudless.image  = m_images[m_image_index];
+		hudless.view   = m_image_views[m_image_index];
+		hudless.format = m_format;
+		hudless.layout = vk::ImageLayout::ePresentSrcKHR;
+		hudless.usage  = vk::ImageUsageFlagBits::eColorAttachment |
+		                 vk::ImageUsageFlagBits::eTransferDst |
+		                 vk::ImageUsageFlagBits::eSampled;
+		hudless.width  = m_extent.width;
+		hudless.height = m_extent.height;
+		StreamlineDlss::TagFrameForPresent(vk_command, hudless, m_extent);
+	}
 }
 
 uint64_t Swapchain::Submit(CommandScheduler& scheduler, bool new_picture) {
@@ -997,6 +1011,10 @@ Swapchain::Status Swapchain::Present() {
 	{
 		Common::LockGuard lock(m_window.graphic_ctx.queue_mutex);
 		result = m_window.graphic_ctx.queue.presentKHR(&present);
+	}
+	if ((result == vk::Result::eSuccess || result == vk::Result::eSuboptimalKHR) &&
+	    StreamlineDlss::FgActive()) {
+		StreamlineDlss::OnAfterPresent();
 	}
 	switch (result) {
 		case vk::Result::eSuccess: break;

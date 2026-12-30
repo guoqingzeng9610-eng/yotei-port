@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -21,10 +22,10 @@ public sealed class Settings : INotifyPropertyChanged
 
     string emulatorExe = "", gameDir = "", updateDir = "", dlssDir = "", fsrDir = "", output = "2560x1440", scale = "quality", upscaler = "dlss", dlssPreset = "",
         detail = "full", presentMode = "Mailbox", mouseLook = "auto", lightMode = "game", lightColor = "#F0AE14", audio = "TV", compile = "auto", extra = "";
-    bool frameGen = true, rayTracing = true, fullscreen = true, hdr, stretch, backup = true, minimize = true, audio3d, skipIntro = true, overlay = true, logs,
+    bool frameGen = true, dlssFrameGen, fixMotionVectors = true, rayTracing = true, fullscreen = true, hdr, stretch, backup = true, minimize = true, audio3d, skipIntro = true, overlay = true, logs,
         trophyNotice = true, above, amdCpu, checkUpdates = true, suggested, leaveOutDraws = true, skipNonPausing = true,
         asyncCompute, tessellation, lastParticleCount, occlusionQueries = true, asyncEarlyLabels = true, fastImageClears = true, narrowImageStages = true, skipEmptySubmits = true, loadInPlace = true, rayTracingEarly = true, uniformDescriptors = true, vectorLoads = true, backgroundShaders = true;
-    int fps = 60, textureSkip = 1, gpu = -1, language = 1, upscaleGuard = 1, emitterLoads = 3, chunks;
+    int fps = 60, dlssFrameGenMult = 2, textureSkip = 1, gpu = -1, language = 11, upscaleGuard = 1, emitterLoads = 3, chunks;
     double frameGenMax = 20, mouseSpeed = 1, vibration = 100, speaker = 50, trophySeconds = 6, shaderThreads = 8, waitWords = 90000, drawWords = 90000, sumWords = 270000, drawSpin = 100, protectGapPages = 64, uploadGapPages = 32;
     string[] patches = [];
     Dictionary<string, string> keys = Logic.Preset("mouse"), padKeys = Logic.Preset("pad");
@@ -43,8 +44,11 @@ public sealed class Settings : INotifyPropertyChanged
     public string Upscaler { get => upscaler; set => Set(ref upscaler, value ?? upscaler); }
     public string DlssPreset { get => dlssPreset; set => Set(ref dlssPreset, value); }
     public int Fps { get => fps; set => Set(ref fps, value); }
-    public bool FrameGen { get => frameGen; set => Set(ref frameGen, value); }
+    public bool FrameGen { get => frameGen; set { Set(ref frameGen, value); if (value && dlssFrameGen) DlssFrameGen = false; } }
     public double FrameGenMax { get => frameGenMax; set => Set(ref frameGenMax, Math.Round(value)); }
+    public bool DlssFrameGen { get => dlssFrameGen; set { Set(ref dlssFrameGen, value); if (value && frameGen) FrameGen = false; } }
+    public int DlssFrameGenMult { get => dlssFrameGenMult; set => Set(ref dlssFrameGenMult, Math.Clamp(value, 2, 4)); }
+    public bool FixMotionVectors { get => fixMotionVectors; set => Set(ref fixMotionVectors, value); }
     public bool RayTracing { get => rayTracing; set => Set(ref rayTracing, value); }
     public string Detail { get => detail; set => Set(ref detail, value ?? detail); }
     public int TextureSkip { get => textureSkip; set => Set(ref textureSkip, value); }
@@ -130,12 +134,12 @@ public sealed class Settings : INotifyPropertyChanged
     };
     static readonly Dictionary<string, (double Low, double High)> Ranges = new()
     {
-        ["frameGenMax"] = (1, 100), ["textureSkip"] = (0, 4), ["mouseSpeed"] = (0.1, 5), ["vibration"] = (0, 100), ["speaker"] = (0, 100),
+        ["frameGenMax"] = (1, 100), ["dlssFrameGenMult"] = (2, 4), ["textureSkip"] = (0, 4), ["mouseSpeed"] = (0.1, 5), ["vibration"] = (0, 100), ["speaker"] = (0, 100),
         ["shaderThreads"] = (1, 64), ["trophySeconds"] = (5, 10), ["language"] = (0, 30), ["gpu"] = (-1, 16),
         ["waitWords"] = (0, 1000000), ["drawWords"] = (0, 1000000), ["sumWords"] = (0, 1000000),
         ["upscaleGuard"] = (0, 2), ["emitterLoads"] = (0, 3), ["drawSpin"] = (0, 1000), ["protectGapPages"] = (0, 1024), ["uploadGapPages"] = (0, 256), ["chunks"] = (0, 2),
     };
-    static readonly string[] Whole = ["textureSkip", "language", "gpu", "upscaleGuard", "emitterLoads", "chunks"];
+    static readonly string[] Whole = ["dlssFrameGenMult", "textureSkip", "language", "gpu", "upscaleGuard", "emitterLoads", "chunks"];
 
     /// A damaged or older settings file must never stop the launcher: bad values fall back one by one.
     public static Settings Parse(string text) => Config.Parse(text) is { } saved ? Parse(saved) : new Settings();
@@ -160,9 +164,9 @@ public sealed class Settings : INotifyPropertyChanged
                 var word = value.GetValue<string>();
                 if (Allowed.TryGetValue(key, out var words) ? words.Contains(word) : !word.Contains('\0')) merged[key] = word;
             }
-            else if (kind == JsonValueKind.Number && normal.GetValueKind() == JsonValueKind.Number)
+            else if (kind == JsonValueKind.Number && normal.GetValueKind() == JsonValueKind.Number &&
+                     double.TryParse(value.ToJsonString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && double.IsFinite(number))
             {
-                var number = value.GetValue<double>();
                 if (key == "fps") { if (number is 30 or 60) merged[key] = (int)number; }
                 else if (Ranges.TryGetValue(key, out var range))
                 {

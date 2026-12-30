@@ -5,6 +5,7 @@
 #include "common/stringUtils.h"
 #include "common/threads.h"
 #include "emulator.h"
+#include "graphics/presentation/streamlineDlss.h"
 #include "kytyGitVersion.h"
 
 #include <algorithm>
@@ -716,7 +717,13 @@ __attribute__((constructor(101))) static void LoadConfigEarly() {
 #endif
 
 int wmain(int argc, wchar_t* argv[]) {
-	return Main(Utf8Args(argc, argv));
+	auto args = Utf8Args(argc, argv);
+	for (const auto& a: args) {
+		if (a == "--dlss-check") {
+			return Libs::Graphics::StreamlineDlss::RunSelfCheck();
+		}
+	}
+	return Main(args);
 }
 
 #else
